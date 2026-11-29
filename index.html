@@ -48,6 +48,10 @@
   </div>
 
   <div class="tools">
+    <button class="delete-all-btn" id="deleteAllBtn" type="button" title="删除全部文章" aria-label="删除全部文章">
+      <svg class="icon"><use href="#i-trash"/></svg><span>删除</span>
+    </button>
+
     <button class="backup-btn" id="backupBtn" type="button" title="备份与恢复" aria-label="备份与恢复">
       <svg class="icon"><use href="#i-archive"/></svg><span>备份</span>
     </button>
@@ -235,8 +239,8 @@
         </div>
         <label class="backup-file" id="backupFileLabel">
           <svg class="icon"><use href="#i-upload"/></svg>
-          <span id="backupFileText">选择备份文件</span>
-          <input id="importFile" type="file" accept=".json,application/json" hidden>
+          <span id="backupFileText">选择备份文件（可多选）</span>
+          <input id="importFile" type="file" accept=".json,application/json" multiple hidden>
         </label>
       </section>
 
@@ -271,11 +275,38 @@
   </section>
 </div>
 
+<div class="modal" id="deleteAllModal" hidden>
+  <div class="modal-backdrop" data-close-delete-all></div>
+  <section class="modal-card delete-card" role="alertdialog" aria-modal="true" aria-labelledby="deleteAllTitle" aria-describedby="deleteAllHint">
+    <header class="modal-head">
+      <div>
+        <h2 id="deleteAllTitle">删除全部文章？</h2>
+        <p>此操作无法撤销，请确认后再继续。</p>
+      </div>
+      <button class="modal-close" type="button" data-close-delete-all aria-label="关闭删除确认">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </header>
+    <div class="modal-body delete-body">
+      <span class="delete-warning-icon"><svg class="icon"><use href="#i-trash"/></svg></span>
+      <div>
+        <p class="delete-hint" id="deleteAllHint">将永久删除全部文章、文章引用的本地图片和编辑草稿。</p>
+        <p class="delete-article-name" id="deleteAllSummary">正在统计…</p>
+      </div>
+    </div>
+    <footer class="delete-foot">
+      <button class="delete-cancel" type="button" data-close-delete-all>取消</button>
+      <button class="delete-confirm" id="confirmDeleteAllBtn" type="button"><svg class="icon"><use href="#i-trash"/></svg>确认全部删除</button>
+    </footer>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/js/shared.js"></script>
 <script src="assets/js/seed.js"></script>
 <script src="assets/js/db.js"></script>
+<script src="assets/js/backup.js"></script>
 <script src="assets/js/list.js"></script>
 </body>
 </html>

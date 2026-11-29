@@ -47,6 +47,10 @@
   const exportList = $('#exportList');
   const exportSelection = $('#exportSelection');
   const exportImageCount = $('#exportImageCount');
+  const deleteAllBtn = $('#deleteAllBtn');
+  const deleteAllModal = $('#deleteAllModal');
+  const deleteAllSummary = $('#deleteAllSummary');
+  const confirmDeleteAllBtn = $('#confirmDeleteAllBtn');
   const deleteModal = $('#deleteModal');
   const deleteArticleName = $('#deleteArticleName');
   const confirmDeleteBtn = $('#confirmDeleteBtn');
@@ -70,6 +74,7 @@
   let pendingDeleteId = null;
   let deleteTrigger = null;
   let deleting = false;
+  let deletingAll = false;
   function toast(message) {
     toastEl.textContent = message;
     toastEl.classList.add('is-show');
@@ -287,6 +292,7 @@
   }
 
   function render() {
+    deleteAllBtn.disabled = !articles.length;
     const items = filtered();
     const total = items.length;
     const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -601,7 +607,8 @@
   function updateExportFooter() {
     if (!exportSelection || !exportImageCount) return;
     const totals = selectedExportTotals();
-    exportSelection.textContent = `已选 ${totals.articles} 篇 · 约 ${formatBytes(totals.bytes)}`;
+    const splitHint = totals.bytes > 300 * 1024 * 1024 ? ' · 将分片导出' : '';
+    exportSelection.textContent = `已选 ${totals.articles} 篇 · 约 ${formatBytes(totals.bytes)}${splitHint}`;
     exportImageCount.textContent = `含 ${totals.images} 张本地图片`;
     exportBackupBtn.disabled = exportState.exporting || totals.articles === 0;
     exportBackupBtn.setAttribute('aria-disabled', String(exportBackupBtn.disabled));
@@ -695,6 +702,28 @@
     return `zjian-backup-${day}-${time}${count ? `-${count}篇` : ''}.json`;
   }
 
+  function backupPartFileName(count, index, total) {
+    const base = backupFileName(count);
+    return base.replace(/\.json$/, `-part${index}of${total}.json`);
+  }
+
+  async function saveBlobToDirectory(directoryHandle, filename, blob) {
+    const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+  }
+
+  function downloadBlob(filename, blob) {
+    const link = document.createElement('a');
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.download = filename;
+    link.click();
+    // 大文件下载可能持续较久，过早释放 Blob URL 会中断下载。
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  }
+
   async function downloadBackup() {
     if (exportState.exporting) return;
     const selectedIds = exportState.items
@@ -710,20 +739,59 @@
     updateExportFooter();
 
     try {
+      const estimatedBytes = selectedExportTotals().bytes;
+      const shouldSplit = estimatedBytes > 300 * 1024 * 1024;
+      let directoryHandle = null;
+
+      if (shouldSplit && typeof window.showDirectoryPicker === 'function') {
+        try {
+          directoryHandle = await window.showDirectoryPicker({
+            id: 'zjian-blog-backups',
+            mode: 'readwrite'
+          });
+        } catch (error) {
+          if (error?.name === 'AbortError') return;
+          // 某些环境（例如 file:// 页面）可能禁用目录选择，退回普通下载。
+          directoryHandle = null;
+          const confirmed = window.confirm('无法直接保存到文件夹，将分成多个 JSON 文件下载。浏览器可能询问是否允许下载多个文件，请选择允许。');
+          if (!confirmed) return;
+        }
+      } else if (shouldSplit) {
+        const confirmed = window.confirm('备份过大，将分成多个 JSON 文件下载。浏览器可能询问是否允许下载多个文件，请选择允许。');
+        if (!confirmed) return;
+      }
+
       await window.BlogDB.ready();
-      const data = await window.BlogDB.exportBackup(selectedIds);
-      if (!data.articles.length) {
+      let exportedArticles = 0;
+      let exportedImages = 0;
+      const exportedImageIds = new Set();
+      let partTotal = 0;
+
+      // 大备份逐片读取、逐片写出，避免把所有图片的 data URL 同时挤进内存。
+      for await (const part of window.BlogDB.exportBackupParts(selectedIds, { maxPartBytes: 256 * 1024 * 1024 })) {
+        partTotal = part.total;
+        exportedArticles += part.payload.articles.length;
+        part.payload.images.forEach((image) => exportedImageIds.add(image.id));
+        exportedImages = exportedImageIds.size;
+        exportBackupText.textContent = `正在导出 ${part.index}/${part.total}…`;
+
+        const filename = backupPartFileName(part.payload.articles.length, part.index, part.total);
+        if (directoryHandle) {
+          await saveBlobToDirectory(directoryHandle, filename, part.blob);
+        } else {
+          downloadBlob(filename, part.blob);
+          // 给浏览器一点时间开始下载，降低连续触发下载被拦截的概率。
+          await new Promise((resolve) => setTimeout(resolve, 1200));
+        }
+      }
+
+      if (!partTotal) {
         toast('选中的文章已经不存在，请刷新后重试');
         return;
       }
 
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = backupFileName(data.articles.length);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      toast(`已导出 ${data.articles.length} 篇文章、${data.images.length} 张图片`);
+      const savedTo = directoryHandle ? `已保存到所选文件夹（${partTotal} 个文件）` : `已分成 ${partTotal} 个文件下载`;
+      toast(`${savedTo}：${exportedArticles} 篇文章、${exportedImages} 张图片`);
     } catch (error) {
       toast(error.message || '备份导出失败');
     } finally {
@@ -732,32 +800,52 @@
     }
   }
 
-  async function importBackupFile(file) {
-    if (!file) return;
+  async function importBackupFiles(files) {
+    const selectedFiles = Array.from(files || []).filter(Boolean);
+    if (!selectedFiles.length) return;
+
+    const sorter = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    selectedFiles.sort((a, b) => sorter.compare(a.name, b.name));
     backupFileLabel.classList.add('is-busy');
     backupFileText.textContent = '正在导入…';
 
     try {
-      let data = null;
-      try {
-        data = JSON.parse(await file.text());
-      } catch (error) {
-        throw new Error('文件不是有效的 JSON 备份');
-      }
-      if (!data || !Array.isArray(data.articles)) {
-        throw new Error('这个文件不是字间博客的备份');
-      }
-
       const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'merge';
       if (mode === 'replace' && !window.confirm('覆盖恢复会清空当前所有文章和本地图片，且无法撤销。确定继续吗？')) {
         return;
       }
 
+      let imported = 0;
+      let images = 0;
+      let skipped = 0;
+
       await window.BlogDB.ready();
-      const result = await window.BlogDB.importBackup(data, mode);
-      const skipped = result.skipped ? `，跳过 ${result.skipped} 篇同 ID 文章` : '';
-      toast(`导入完成：${result.imported} 篇文章、${result.images} 张图片${skipped}`);
-      if (result.imported) {
+      for (let index = 0; index < selectedFiles.length; index += 1) {
+        const file = selectedFiles[index];
+        backupFileText.textContent = `正在导入 ${index + 1}/${selectedFiles.length}…`;
+
+        let data = null;
+        try {
+          data = JSON.parse(await file.text());
+        } catch (error) {
+          throw new Error(`${file.name} 不是有效的 JSON 备份`);
+        }
+        if (!data || !Array.isArray(data.articles)) {
+          throw new Error(`${file.name} 不是字间博客的备份`);
+        }
+
+        // 覆盖恢复只在第一个分片清空，后续分片合并进来，避免后面的分片把前面的结果清掉。
+        const partMode = index === 0 ? mode : 'merge';
+        const result = await window.BlogDB.importBackup(data, partMode);
+        imported += result.imported;
+        images += result.images;
+        skipped += result.skipped;
+      }
+
+      const skippedText = skipped ? `，跳过 ${skipped} 篇同 ID 文章` : '';
+      const fileText = selectedFiles.length > 1 ? `（${selectedFiles.length} 个文件）` : '';
+      toast(`导入完成${fileText}：${imported} 篇文章、${images} 张图片${skippedText}`);
+      if (imported) {
         state.sort = 'latest';
         sortSelect.value = 'latest';
         state.page = 1;
@@ -829,6 +917,75 @@
       confirmDeleteBtn.disabled = false;
       confirmDeleteBtn.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>确认删除';
       toast(error.message || '删除失败，请重试');
+    }
+  }
+
+  function openDeleteAll() {
+    if (!articles.length) {
+      toast('当前没有文章可删除');
+      return;
+    }
+
+    deleteAllSummary.textContent = `当前共 ${articles.length} 篇文章，本地图片和编辑草稿会一并删除。`;
+    confirmDeleteAllBtn.disabled = false;
+    confirmDeleteAllBtn.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>确认全部删除';
+    deleteAllModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    deleteAllModal.querySelector('.delete-cancel')?.focus();
+
+    window.BlogDB.countImages().then((count) => {
+      if (deleteAllModal.hidden) return;
+      deleteAllSummary.textContent = `当前共 ${articles.length} 篇文章、${count} 张本地图片，删除后无法恢复。`;
+    }).catch(() => {});
+  }
+
+  function closeDeleteAll() {
+    if (deletingAll) return;
+    deleteAllModal.hidden = true;
+    document.body.style.overflow = '';
+    if (deleteAllBtn.disabled) emptyBtn.focus();
+    else deleteAllBtn.focus();
+  }
+
+  async function confirmDeleteAllArticles() {
+    if (deletingAll) return;
+
+    deletingAll = true;
+    confirmDeleteAllBtn.disabled = true;
+    confirmDeleteAllBtn.textContent = '正在删除…';
+
+    try {
+      await window.BlogDB.ready();
+      await window.BlogDB.removeAll();
+
+      const draftKeys = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith('zjian.edit.draft.')) draftKeys.push(key);
+      }
+      draftKeys.forEach((key) => localStorage.removeItem(key));
+
+      articles = [];
+      exportState.items = [];
+      exportState.selected.clear();
+      exportState.imageSizes = new Map();
+      state.cat = 'all';
+      state.tag = '';
+      state.q = '';
+      state.page = 1;
+      searchInput.value = '';
+
+      renderCategories();
+      renderTags();
+      render();
+      deletingAll = false;
+      closeDeleteAll();
+      toast('全部文章已删除');
+    } catch (error) {
+      deletingAll = false;
+      confirmDeleteAllBtn.disabled = false;
+      confirmDeleteAllBtn.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>确认全部删除';
+      toast(error.message || '删除全部文章失败，请重试');
     }
   }
 
@@ -1075,6 +1232,7 @@
   });
 
   backupBtn.addEventListener('click', openBackup);
+  deleteAllBtn.addEventListener('click', openDeleteAll);
   exportBackupBtn.addEventListener('click', downloadBackup);
   exportSearch.addEventListener('input', () => {
     exportState.q = exportSearch.value;
@@ -1111,7 +1269,7 @@
     exportState.limit += 80;
     renderExportList();
   });
-  importFile.addEventListener('change', () => importBackupFile(importFile.files[0]));
+  importFile.addEventListener('change', () => importBackupFiles(importFile.files));
   backupModal.querySelectorAll('[data-close-backup]').forEach((element) => {
     element.addEventListener('click', closeBackup);
   });
@@ -1119,6 +1277,10 @@
     element.addEventListener('click', closeDelete);
   });
   confirmDeleteBtn.addEventListener('click', confirmDeleteArticle);
+  deleteAllModal.querySelectorAll('[data-close-delete-all]').forEach((element) => {
+    element.addEventListener('click', closeDeleteAll);
+  });
+  confirmDeleteAllBtn.addEventListener('click', confirmDeleteAllArticles);
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (!categoryMenu.hidden) {
@@ -1129,6 +1291,7 @@
       tagFilterBtn.focus();
     } else if (!tagModal.hidden) closeTagModal();
     else if (!categoryModal.hidden) closeCategoryModal();
+    else if (!deleteAllModal.hidden) closeDeleteAll();
     else if (!deleteModal.hidden) closeDelete();
     else if (!backupModal.hidden) closeBackup();
   });

@@ -114,7 +114,7 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .category-menu-edit .icon{width:13px;height:13px;color:#9b7fe0}
 
 .tools{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none;min-width:0}
-.backup-btn{
+.backup-btn,.delete-all-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:38px;padding:0 12px;flex:none;
   border:1px solid var(--line);border-radius:10px;background:#fcfbff;
@@ -123,6 +123,9 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 }
 .backup-btn .icon{width:14px;height:14px;color:#8f79c4}
 .backup-btn:hover{background:#fff;border-color:#dfd3f7;color:var(--purple-strong);box-shadow:0 4px 12px rgba(124,58,237,.07)}
+.delete-all-btn .icon{width:14px;height:14px;color:#c25656}
+.delete-all-btn:hover{background:#fff7f7;border-color:#f0caca;color:#b91c1c;box-shadow:0 4px 12px rgba(185,28,28,.07)}
+.delete-all-btn:disabled{opacity:.5;cursor:not-allowed;background:#fcfbff;border-color:var(--line);color:#a79fb4;box-shadow:none}
 .sort{
   position:relative;display:inline-flex;align-items:center;
   height:38px;padding:0 10px 0 12px;
@@ -551,8 +554,8 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   .topbar{margin:10px 10px 10px;padding:10px;border-radius:16px}
   .write-btn{height:38px;padding:0 14px 0 11px;font-size:13px}
   .tools{flex:1 1 100%;flex-wrap:wrap;gap:8px}
-  .backup-btn{width:38px;padding:0}
-  .backup-btn span{display:none}
+  .backup-btn,.delete-all-btn{width:38px;padding:0}
+  .backup-btn span,.delete-all-btn span{display:none}
   .sort{flex:none}
   .search{flex:1 1 150px;width:auto;min-width:0}
   .category-filter-btn{height:38px;padding:0 11px;font-size:13px}

@@ -184,6 +184,14 @@
     await transactionDone(tx);
   }
 
+  async function removeAll() {
+    const db = await openDB();
+    const tx = db.transaction([STORE, IMAGE_STORE], 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.objectStore(IMAGE_STORE).clear();
+    await transactionDone(tx);
+  }
+
   async function addImage(file, details = {}) {
     if (!file || typeof file.size !== 'number' || !file.type?.startsWith('image/')) {
       throw new Error('只能上传图片文件');
@@ -292,6 +300,34 @@
     return removable.length;
   }
 
+  const BACKUP_PART_TARGET = 256 * 1024 * 1024;
+
+  function articleBytes(article, imageSizes) {
+    const textBytes = new TextEncoder().encode(`${article.title || ''}${article.summary || ''}${article.body || ''}`).length;
+    const imageBytes = Util.localImageIds(article.body)
+      .reduce((total, id) => total + (imageSizes.get(id) || 0) * 1.34, 0);
+    return Math.round(textBytes + imageBytes + 256);
+  }
+
+  function planBackupParts(articles, imageSizes, maxPartBytes) {
+    const parts = [];
+    let current = [];
+    let currentBytes = 0;
+
+    for (const article of articles) {
+      const bytes = articleBytes(article, imageSizes);
+      if (current.length && currentBytes + bytes > maxPartBytes) {
+        parts.push(current);
+        current = [];
+        currentBytes = 0;
+      }
+      current.push(article);
+      currentBytes += bytes;
+    }
+    if (current.length) parts.push(current);
+    return parts;
+  }
+
   async function exportBackup(articleIds = null) {
     const allArticles = await list();
     const selectedIds = Array.isArray(articleIds)
@@ -330,6 +366,63 @@
       articles,
       images: imagePayload
     };
+  }
+
+  /**
+   * 大量文章和图片分片导出。每个分片都是一份可独立恢复的完整备份。
+   * 同一张图片被多个分片里的文章引用时会重复保存，保证每个分片都可以单独恢复。
+   */
+  async function* exportBackupParts(articleIds = null, options = {}) {
+    const maxPartBytes = Math.max(16 * 1024 * 1024, Number(options.maxPartBytes) || BACKUP_PART_TARGET);
+    const allArticles = await list();
+    const selectedIds = Array.isArray(articleIds)
+      ? new Set(articleIds.map((id) => String(id)))
+      : null;
+    const articles = selectedIds
+      ? allArticles.filter((article) => selectedIds.has(article.id))
+      : allArticles;
+    if (!articles.length) return;
+
+    const imageSizes = new Map((await listImageMeta()).map((item) => [item.id, item.size]));
+    const partitions = planBackupParts(articles, imageSizes, maxPartBytes);
+    const exportedAt = new Date().toISOString();
+
+    for (let index = 0; index < partitions.length; index += 1) {
+      const partArticles = partitions[index];
+      const referencedImageIds = new Set(partArticles.flatMap((article) => Util.localImageIds(article.body)));
+      const images = await getImages(Array.from(referencedImageIds));
+      const imagePayload = [];
+
+      for (const image of images) {
+        try {
+          imagePayload.push({
+            id: image.id,
+            name: image.name,
+            type: image.type,
+            size: image.size,
+            createdAt: image.createdAt,
+            dataUrl: await Util.blobToDataUrl(image.blob)
+          });
+        } catch (error) {
+          // 单张图片读取失败时跳过图片，文章备份仍然可以导出。
+        }
+      }
+
+      const payload = {
+        app: 'zjian-blog',
+        formatVersion: 1,
+        exportedAt,
+        partition: { index: index + 1, total: partitions.length },
+        articles: partArticles,
+        images: imagePayload
+      };
+      yield {
+        index: index + 1,
+        total: partitions.length,
+        payload,
+        blob: window.BlogBackup.createBlob(payload)
+      };
+    }
   }
 
   async function dataUrlToBlob(dataUrl) {
@@ -491,6 +584,7 @@
     countImages,
     create,
     exportBackup,
+    exportBackupParts,
     findImageBySource,
     get,
     getAllImages,
@@ -502,6 +596,7 @@
     listImageMeta,
     ready,
     remove,
+    removeAll,
     setPinned,
     update
   };
