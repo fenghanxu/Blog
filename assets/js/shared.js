@@ -310,7 +310,17 @@
       const images = Array.from(root.querySelectorAll('img'));
       await Promise.all(images.map(async (img) => {
         const id = localImageId(img.getAttribute('src'));
-        if (!id) return;
+        if (!id) {
+          const src = img.getAttribute('src') || '';
+          const fallback = proxyImageUrl(src);
+          if (fallback && fallback !== src) {
+            img.referrerPolicy = 'no-referrer';
+            img.addEventListener('error', () => {
+              if (img.src !== fallback) img.src = fallback;
+            }, { once: true });
+          }
+          return;
+        }
         const url = await resolveOne(id);
         if (url) {
           img.src = url;

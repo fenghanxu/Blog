@@ -334,6 +334,70 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 #source::placeholder{color:#b0a7c2}
 #source::selection{background:#ece2ff}
 
+/* CodeMirror：源码编辑 + 图片语法行的可视化预览 */
+.source-codemirror{
+  flex:1;width:100%;height:100%;min-width:0;position:relative;
+  border:0;background:transparent;
+  color:#3a3251;font:13.5px/1.95 var(--mono);
+}
+.source-codemirror::after{
+  content:attr(data-placeholder);position:absolute;top:20px;left:26px;z-index:1;
+  color:#b0a7c2;font:13.5px/1.95 var(--mono);pointer-events:none;
+}
+.source-codemirror:not(.is-empty)::after{display:none}
+.source-codemirror .CodeMirror-scroll{height:100%;padding-bottom:0}
+.source-codemirror .CodeMirror-lines{padding:20px 26px 44px}
+.source-codemirror .CodeMirror-line{padding:0}
+.source-codemirror .CodeMirror-gutters{display:none}
+.source-codemirror .CodeMirror-cursor{border-left:1.5px solid #7c3aed}
+.source-codemirror .CodeMirror-selected{background:#ece2ff!important}
+.source-codemirror .CodeMirror-focused .CodeMirror-selected{background:#e5d7ff!important}
+.source-codemirror pre.CodeMirror-line,
+.source-codemirror pre.CodeMirror-line-like{font:13.5px/1.95 var(--mono)}
+.source-codemirror .CodeMirror-vscrollbar::-webkit-scrollbar{width:10px}
+.source-codemirror .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
+.source-codemirror .CodeMirror-hscrollbar::-webkit-scrollbar-thumb{
+  background:#ddd2f3;border:3px solid transparent;background-clip:content-box;border-radius:10px;
+}
+
+.editor-image-cards{
+  box-sizing:border-box;width:100%;padding:14px 12px 8px;
+  display:grid;gap:10px;
+  background:
+    radial-gradient(circle at 12% 0%,rgba(167,139,250,.12),transparent 38%),
+    linear-gradient(180deg,#fbf8ff 0%,#f8f4ff 100%);
+  border-bottom:1px solid #eee5fb;
+}
+.editor-image-card{
+  box-sizing:border-box;overflow:hidden;cursor:pointer;
+  border:1px solid #e7dcf8;border-radius:12px;background:#fff;
+  box-shadow:0 3px 12px rgba(104,64,196,.07);
+  transition:border-color .15s,box-shadow .15s,transform .15s;
+}
+.editor-image-card:hover{border-color:#cbb7ef;box-shadow:0 8px 22px rgba(104,64,196,.12);transform:translateY(-1px)}
+.editor-image-frame{
+  height:210px;padding:8px;
+  display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(135deg,#f8f5ff,#f2ecff);
+}
+.editor-image-frame img{
+  display:block;max-width:100%;max-height:194px;width:auto;height:auto;
+  object-fit:contain;border-radius:7px;background:#fff;
+}
+.editor-image-frame.is-error::after{
+  content:"图片加载失败";color:#9c90b3;font:12px var(--ui-font);
+}
+.editor-image-info{
+  display:flex;align-items:center;gap:7px;min-width:0;padding:8px 11px 9px;
+  color:#5e5375;font:12px/1.4 var(--ui-font);
+}
+.editor-image-tag{
+  flex:none;padding:2px 7px;border-radius:999px;
+  background:#f2eaff;color:#8059ca;font-size:10.5px;font-weight:600;
+}
+.editor-image-info b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.editor-image-host{margin-left:auto;flex:none;color:#aaa0b8;font-size:10.5px}
+
 .pane-preview{background:linear-gradient(180deg,#fcfaff 0%,#f8f5ff 100%);overflow:auto}
 
 /* 拖拽分栏 */
@@ -726,6 +790,13 @@ body.is-dialog-open{overflow:hidden}
   .stats{font-size:11px}
   .markdown-body{padding:18px 16px 40px}
   #source{padding:16px 14px 32px}
+  .source-codemirror::after{top:16px;left:14px}
+  .source-codemirror .CodeMirror-lines{padding:16px 14px 32px}
+  .editor-image-cards{padding:10px 8px 6px;gap:8px}
+  .editor-image-frame{height:160px}
+  .editor-image-frame img{max-height:144px}
+  .editor-image-info{padding:7px 9px 8px}
+  .editor-image-host{display:none}
   .panes{margin:0 10px 10px}
   .publish-fields{grid-template-columns:1fr}
   .publish-dialog{padding:12px}

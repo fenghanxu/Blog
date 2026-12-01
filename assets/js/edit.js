@@ -9,8 +9,18 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  const source = $('#source');
+  const sourceEl = $('#source');
+  const mdEditor = window.CodeMirror.fromTextArea(sourceEl, {
+    mode: null,
+    lineWrapping: true,
+    lineNumbers: false,
+    indentUnit: 2,
+    tabSize: 2,
+    viewportMargin: 40
+  });
+  const editorScroller = mdEditor.getScrollerElement();
   const preview = $('#preview');
+  const previewPane = preview.closest('.pane-preview');
   const titleInput = $('#title');
   const titleCount = $('#titleCount');
   const panes = $('#panes');
@@ -120,6 +130,165 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
 
+  function editorValue() {
+    return mdEditor.getValue();
+  }
+
+  function setEditorValue(value, keepScroll = true) {
+    const scroll = keepScroll ? mdEditor.getScrollInfo() : null;
+    mdEditor.setValue(value || '');
+    if (scroll) mdEditor.scrollTo(scroll.left, scroll.top);
+  }
+
+  function editorSelection() {
+    return {
+      start: mdEditor.indexFromPos(mdEditor.getCursor('from')),
+      end: mdEditor.indexFromPos(mdEditor.getCursor('to'))
+    };
+  }
+
+  function selectEditorRange(start, end) {
+    mdEditor.focus();
+    mdEditor.setSelection(mdEditor.posFromIndex(start), mdEditor.posFromIndex(end));
+  }
+
+  const IMAGE_SYNTAX = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g;
+  const editorImageWidgets = new Map();
+  let editorImageTimer = 0;
+
+  function clearEditorImageWidgets() {
+    editorImageWidgets.forEach((widget) => widget.clear());
+    editorImageWidgets.clear();
+  }
+
+  function imageHost(src) {
+    if (/^blog-image\//.test(src)) return '本地图片';
+    try {
+      return new URL(src, window.location.href).hostname || '站内图片';
+    } catch (error) {
+      return '图片';
+    }
+  }
+
+  function createEditorImageCards(images, line) {
+    const box = document.createElement('div');
+    box.className = 'editor-image-cards';
+    images.forEach((image) => {
+      const card = document.createElement('div');
+      card.className = 'editor-image-card';
+      card.title = '点击定位到图片源码';
+
+      const frame = document.createElement('div');
+      frame.className = 'editor-image-frame';
+      const img = document.createElement('img');
+      img.alt = image.alt || '图片预览';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.src = image.src;
+      img.addEventListener('error', () => {
+        const fallback = Util.remoteImageTool?.previewUrl?.(image.src);
+        if (fallback && fallback !== img.src) img.src = fallback;
+        else frame.classList.add('is-error');
+      });
+      frame.append(img);
+
+      const info = document.createElement('div');
+      info.className = 'editor-image-info';
+      const tag = document.createElement('span');
+      tag.className = 'editor-image-tag';
+      tag.textContent = '图片预览';
+      const alt = document.createElement('b');
+      alt.textContent = image.alt || '未命名图片';
+      const host = document.createElement('span');
+      host.className = 'editor-image-host';
+      host.textContent = imageHost(image.src);
+      info.append(tag, alt, host);
+
+      card.append(frame, info);
+      box.append(card);
+    });
+    box.addEventListener('click', () => {
+      mdEditor.focus();
+      mdEditor.setCursor({ line, ch: 0 });
+      mdEditor.scrollIntoView({ line, ch: 0 }, 80);
+    });
+    resolveImages(box).catch(() => {});
+    return box;
+  }
+
+  function measureEditorImageCards(box) {
+    const wrapper = mdEditor.getWrapperElement();
+    const width = Math.max(220, mdEditor.getScrollerElement().clientWidth - 52);
+    box.style.position = 'absolute';
+    box.style.visibility = 'hidden';
+    box.style.left = '-9999px';
+    box.style.top = '0';
+    box.style.width = `${width}px`;
+    wrapper.append(box);
+    const height = box.offsetHeight;
+    box.remove();
+    box.removeAttribute('style');
+    return height;
+  }
+
+  function renderEditorImageWidgets() {
+    const desired = new Map();
+    const total = mdEditor.lineCount();
+    for (let line = 0; line < total; line += 1) {
+      const text = mdEditor.getLine(line);
+      if (!text.includes('![')) continue;
+      const images = Array.from(text.matchAll(IMAGE_SYNTAX)).map((match) => ({
+        alt: match[1].trim(),
+        src: match[2].trim()
+      })).filter((image) => image.src);
+      if (!images.length) continue;
+      const key = `${line}|${images.map((image) => `${image.alt}:${image.src}`).join('|')}`;
+      desired.set(key, { line, images });
+    }
+    editorImageWidgets.forEach((widget, key) => {
+      if (desired.has(key)) return;
+      widget.clear();
+      editorImageWidgets.delete(key);
+    });
+
+    desired.forEach((item, key) => {
+      if (editorImageWidgets.has(key)) return;
+      try {
+        const node = createEditorImageCards(item.images, item.line);
+        const height = measureEditorImageCards(node);
+        const widget = mdEditor.addLineWidget(item.line, node, {
+          above: true,
+          noHScroll: true,
+          handleMouseEvents: true,
+          height
+        });
+        editorImageWidgets.set(key, widget);
+      } catch (error) {
+        console.error('图片预览挂载失败', error);
+      }
+    });
+  }
+
+  function scheduleEditorImageWidgets() {
+    clearTimeout(editorImageTimer);
+    editorImageTimer = setTimeout(renderEditorImageWidgets, 80);
+  }
+
+  function syncEditorPlaceholder() {
+    mdEditor.getWrapperElement().classList.toggle('is-empty', !mdEditor.getValue().trim());
+  }
+
+  mdEditor.getWrapperElement().classList.add('source-codemirror');
+  mdEditor.getWrapperElement().dataset.placeholder = sourceEl.getAttribute('placeholder') || '开始写作，支持 Markdown 语法……';
+  mdEditor.on('change', (cm, change) => {
+    if (change.origin === 'setValue' || change.text.join('\n').includes('\n') || change.removed.join('\n').includes('\n')) {
+      clearEditorImageWidgets();
+    }
+    syncEditorPlaceholder();
+    scheduleEditorImageWidgets();
+  });
+  syncEditorPlaceholder();
+
   let toastTimer = 0;
   function toast(message) {
     if (!toastEl) return;
@@ -131,7 +300,7 @@
 
   /* ---------------- 预览渲染 ---------------- */
   function renderMarkdown() {
-    const raw = source.value;
+    const raw = editorValue();
     let html = '';
 
     if (window.marked && typeof window.marked.parse === 'function') {
@@ -181,6 +350,55 @@
     pane.scrollTo({ top: Math.max(offset, 0), behavior: 'smooth' });
   }
 
+  /* ---------------- 编辑 / 预览同步滚动 ---------------- */
+  let syncScrollTarget = null;
+  let syncScrollTop = 0;
+  let syncScrollUntil = 0;
+  let syncScrollFrame = 0;
+  let syncScrollFrom = null;
+
+  function paneMaxScroll(el) {
+    return Math.max(0, el.scrollHeight - el.clientHeight);
+  }
+
+  function syncPaneScroll(from, to) {
+    const now = performance.now();
+    // 忽略由同步赋值触发的滚动事件，避免两个面板互相推动、来回抖动。
+    if (syncScrollTarget === from) {
+      if (now < syncScrollUntil && Math.abs(from.scrollTop - syncScrollTop) <= 1.5) return;
+      syncScrollTarget = null;
+    }
+    if (panes.dataset.mode !== 'split') return;
+
+    const fromMax = paneMaxScroll(from);
+    const toMax = paneMaxScroll(to);
+    if (toMax <= 0) return;
+
+    const ratio = fromMax > 0 ? Math.min(1, Math.max(0, from.scrollTop / fromMax)) : 0;
+    const nextTop = ratio * toMax;
+    if (Math.abs(to.scrollTop - nextTop) < 0.5) return;
+
+    syncScrollTarget = to;
+    syncScrollTop = nextTop;
+    syncScrollUntil = now + 180;
+    to.scrollTop = nextTop;
+  }
+
+  function queuePaneScrollSync(from) {
+    syncScrollFrom = from;
+    if (syncScrollFrame) return;
+    syncScrollFrame = requestAnimationFrame(() => {
+      syncScrollFrame = 0;
+      const active = syncScrollFrom;
+      syncScrollFrom = null;
+      if (!active) return;
+      syncPaneScroll(active, active === editorScroller ? previewPane : editorScroller);
+    });
+  }
+
+  mdEditor.on('scroll', () => queuePaneScrollSync(editorScroller));
+  previewPane.addEventListener('scroll', () => queuePaneScrollSync(previewPane), { passive: true });
+
   tocList.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-target]');
     if (!link) return;
@@ -196,8 +414,8 @@
   }
 
   function updateStats() {
-    const value = source.value;
-    const pos = source.selectionStart || 0;
+    const value = editorValue();
+    const pos = editorSelection().start || 0;
     const before = value.slice(0, pos);
     const lines = value ? value.split('\n') : [];
     const line = before.split('\n').length;
@@ -215,26 +433,23 @@
 
   /* ---------------- 编辑区插入 ---------------- */
   function applyEdit(nextValue, selStart, selEnd) {
-    source.value = nextValue;
-    source.focus();
-    source.setSelectionRange(selStart, selEnd);
+    setEditorValue(nextValue);
+    selectEditorRange(selStart, selEnd);
     renderMarkdown();
     markDirty();
   }
 
   function surround(before, after, placeholder) {
-    const start = source.selectionStart;
-    const end = source.selectionEnd;
-    const value = source.value;
+    const { start, end } = editorSelection();
+    const value = editorValue();
     const selected = value.slice(start, end) || placeholder;
     const next = value.slice(0, start) + before + selected + after + value.slice(end);
     applyEdit(next, start + before.length, start + before.length + selected.length);
   }
 
   function prefixLines(prefix) {
-    const start = source.selectionStart;
-    const end = source.selectionEnd;
-    const value = source.value;
+    const { start, end } = editorSelection();
+    const value = editorValue();
     const lineStart = value.lastIndexOf('\n', start - 1) + 1;
     let lineEnd = value.indexOf('\n', end);
     if (lineEnd === -1) lineEnd = value.length;
@@ -247,9 +462,8 @@
   }
 
   function insertBlock(text, cursorOffset = null) {
-    const start = source.selectionStart;
-    const end = source.selectionEnd;
-    const value = source.value;
+    const { start, end } = editorSelection();
+    const value = editorValue();
     const needGapBefore = start > 0 && !/\n\n$/.test(value.slice(0, start));
     const gap = needGapBefore ? (value[start - 1] === '\n' ? '\n' : '\n\n') : '';
     const trailing = /\n$/.test(value.slice(0, start)) ? '' : '\n';
@@ -262,9 +476,8 @@
   }
 
   function insertAtCursor(text) {
-    const start = source.selectionStart;
-    const end = source.selectionEnd;
-    const value = source.value;
+    const { start, end } = editorSelection();
+    const value = editorValue();
     const next = value.slice(0, start) + text + value.slice(end);
     applyEdit(next, start + text.length, start + text.length);
   }
@@ -522,11 +735,11 @@
     }
     resetImportDialog();
     if (mode === 'localize') {
-      if (!Util.remoteImageTool.collectRemoteImages(source.value).length) {
+      if (!Util.remoteImageTool.collectRemoteImages(editorValue()).length) {
         toast('正文里没有找到需要本地化的网络图片');
         return;
       }
-      importText.value = source.value;
+      importText.value = editorValue();
       importTitleEnabled.checked = false;
       importSourceState.textContent = '已读取当前正文，将替换其中的网络图片';
       const replace = importDialog.querySelector('input[name="importPlacement"][value="replace"]');
@@ -570,7 +783,7 @@
       titleCount.textContent = `${title.length}/100`;
     }
     const placement = importDialog.querySelector('input[name="importPlacement"]:checked')?.value || 'append';
-    const current = source.value;
+    const current = editorValue();
     const next = placement === 'append' && current.trim()
       ? `${current.replace(/\s+$/, '')}\n\n${markdown}`.trim()
       : markdown;
@@ -674,7 +887,7 @@
     const urls = importFailures.map((item) => item.source);
     showImportProgress(0, urls.length, 0, 0);
     try {
-      const result = await window.BlogImporter.localizeImages(source.value, {
+      const result = await window.BlogImporter.localizeImages(editorValue(), {
         urls,
         cleanWatermark: cleanWatermarkEnabled(),
         watermarkMode: watermarkMode(),
@@ -700,7 +913,7 @@
     setImportBusy(true, '正在重新处理这张图片…');
     showImportProgress(0, 1, 0, 0);
     try {
-      const result = await window.BlogImporter.localizeImages(source.value, {
+      const result = await window.BlogImporter.localizeImages(editorValue(), {
         urls: [failure.source],
         cleanWatermark: cleanWatermarkEnabled(),
         watermarkMode: watermarkMode(),
@@ -732,7 +945,7 @@
     if (!importFailures.length) return;
 
     setImportBusy(true, '正在补传图片…');
-    let body = source.value;
+    let body = editorValue();
     let saved = 0;
     const remaining = [];
     for (let index = 0; index < importFailures.length; index += 1) {
@@ -800,7 +1013,7 @@
 
   async function exportMarkdown() {
     const name = (titleInput.value.trim() || '无标题').replace(/[\\/:*?"<>|]/g, '_');
-    let body = source.value;
+    let body = editorValue();
     let missing = 0;
 
     for (const id of Util.localImageIds(body)) {
@@ -837,7 +1050,8 @@
 
   function openVideoDialog() {
     if (!videoDialog) return;
-    const selected = source.value.slice(source.selectionStart, source.selectionEnd).trim();
+    const { start, end } = editorSelection();
+    const selected = editorValue().slice(start, end).trim();
     if (videoError) {
       videoError.hidden = true;
       videoError.textContent = '';
@@ -917,7 +1131,7 @@
         return toast('本地草稿已清除');
       }
       case 'clear': {
-        if (!source.value.trim()) return toast('正文已经是空的');
+        if (!editorValue().trim()) return toast('正文已经是空的');
         if (!window.confirm('确定清空正文吗？此操作不可撤销。')) return;
         applyEdit('', 0, 0);
         return toast('正文已清空');
@@ -1090,7 +1304,7 @@
   function collectDraft() {
     return {
       title: titleInput.value,
-      body: source.value,
+      body: editorValue(),
       cat: selectedCategory,
       visibility: selectedVisibility,
       tags: selectedTags.slice(),
@@ -1124,7 +1338,7 @@
   function applyDraft(draft) {
     if (!draft) return;
     titleInput.value = draft.title || '';
-    source.value = draft.body || '';
+    setEditorValue(draft.body || '', false);
     setCategoryValue(draft.cat);
     setVisibilityValue(draft.visibility);
     setTagValue(draft.tags);
@@ -1369,7 +1583,7 @@
 
   function fillForm(article) {
     titleInput.value = article.title || '';
-    source.value = article.body || '';
+    setEditorValue(article.body || '', false);
     setCategoryValue(article.cat);
     setVisibilityValue(article.visibility);
     setTagValue(article.tags);
@@ -1452,9 +1666,9 @@
       titleInput.focus();
       return false;
     }
-    if (!source.value.trim()) {
+    if (!editorValue().trim()) {
       toast('正文还是空的，写点内容再发布吧');
-      source.focus();
+      mdEditor.focus();
       return false;
     }
     return true;
@@ -1502,19 +1716,19 @@
       titleInput.focus();
       return;
     }
-    if (!source.value.trim()) {
+    if (!editorValue().trim()) {
       toast('正文还是空的，写点内容再发布吧');
-      source.focus();
+      mdEditor.focus();
       return;
     }
 
     const payload = {
       title,
-      body: source.value,
+      body: editorValue(),
       cat: selectedCategory,
       visibility: selectedVisibility,
       tags: selectedTags.slice(),
-      summary: summaryInput.value.trim() || Util.summarize(source.value)
+      summary: summaryInput.value.trim() || Util.summarize(editorValue())
     };
 
     publishing = true;
@@ -1554,7 +1768,7 @@
 
     try {
       const stored = await window.BlogDB.get(articleId);
-      const usedImages = Util.localImageIds(stored?.body || source.value);
+      const usedImages = Util.localImageIds(stored?.body || editorValue());
       await window.BlogDB.remove(articleId);
       await window.BlogDB.cleanupImages(usedImages).catch(() => 0);
       localStorage.removeItem(draftKey);
@@ -1566,12 +1780,13 @@
   }
 
   /* ---------------- 交互事件 ---------------- */
-  source.addEventListener('input', () => {
+  mdEditor.on('change', (cm, change) => {
+    if (change.origin === 'setValue') return;
     renderMarkdown();
     markDirty();
   });
-  ['keyup', 'click', 'select'].forEach((type) => source.addEventListener(type, updateStats));
-  source.addEventListener('input', updateStats);
+  mdEditor.on('cursorActivity', updateStats);
+  mdEditor.on('change', updateStats);
 
   titleInput.addEventListener('input', () => {
     updateStats();
@@ -1707,13 +1922,13 @@
 
   imageFile.addEventListener('change', () => uploadImages(imageFile.files));
 
-  source.addEventListener('paste', (event) => {
+  mdEditor.getWrapperElement().addEventListener('paste', (event) => {
     const files = Array.from(event.clipboardData?.files || [])
       .filter((file) => String(file.type).startsWith('image/'));
     if (!files.length) return;
     event.preventDefault();
     uploadImages(files);
-  });
+  }, true);
 
   const editPane = $('.pane-edit');
   editPane.addEventListener('dragover', (event) => {
@@ -1733,7 +1948,7 @@
     uploadImages(files);
   });
 
-  source.addEventListener('keydown', (event) => {
+  mdEditor.getWrapperElement().addEventListener('keydown', (event) => {
     const mod = event.metaKey || event.ctrlKey;
     if (mod && event.key.toLowerCase() === 'b') { event.preventDefault(); runCommand('bold'); }
     else if (mod && event.key.toLowerCase() === 'i') { event.preventDefault(); runCommand('italic'); }
@@ -1742,7 +1957,7 @@
       event.preventDefault();
       insertAtCursor('  ');
     }
-  });
+  }, true);
 
   $('#draftBtn').addEventListener('click', () => saveDraft(true));
   publishBtn.addEventListener('click', openPublishDialog);
