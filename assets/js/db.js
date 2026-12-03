@@ -266,7 +266,13 @@
           resolve(rows);
           return;
         }
-        rows.push({ id: cursor.value.id, size: Number(cursor.value.size) || 0 });
+        rows.push({
+          id: cursor.value.id,
+          name: cursor.value.name || 'image',
+          type: cursor.value.type || '',
+          size: Number(cursor.value.size) || 0,
+          createdAt: cursor.value.createdAt || ''
+        });
         cursor.continue();
       };
       request.onerror = () => reject(request.error || new Error('读取图片信息失败'));
@@ -289,6 +295,17 @@
 
     const articles = await list();
     const used = new Set(articles.flatMap((article) => Util.localImageIds(article.body)));
+    // 本地草稿里的图片也视为在用，避免清理掉尚未发布的编辑内容。
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith('zjian.edit.draft.')) continue;
+      try {
+        const draft = JSON.parse(localStorage.getItem(key) || 'null');
+        Util.localImageIds(draft?.body || '').forEach((id) => used.add(id));
+      } catch (error) {
+        // 忽略损坏的草稿。
+      }
+    }
     const removable = Array.from(candidates).filter((id) => !used.has(id));
     if (!removable.length) return 0;
 

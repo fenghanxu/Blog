@@ -316,12 +316,13 @@
 
     html = Util.sanitizeHtml(html);
     preview.innerHTML = html;
-    resolveImages(preview).catch(() => {});
+    resolveImages(preview).then(scheduleTocSync).catch(() => {});
 
     const headings = $$('h1, h2, h3', preview);
     headings.forEach((h, i) => { h.id = `heading-${i}`; });
 
     renderToc(headings);
+    scheduleTocSync();
     updateStats();
   }
 
@@ -336,6 +337,7 @@
 
     tocEmpty.hidden = true;
     tocList.hidden = false;
+    activeTocId = '';
     tocList.innerHTML = headings.map((h) => {
       const level = Number(h.tagName.slice(1));
       return `<a href="#${h.id}" class="lv-${level}" data-target="${h.id}">${escapeHtml(h.textContent.trim() || '未命名标题')}</a>`;
@@ -344,10 +346,83 @@
 
   function scrollPreviewTo(id) {
     const target = document.getElementById(id);
-    if (!target) return;
+    if (!target) return 0;
     const pane = target.closest('.pane-preview');
     const offset = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 12;
-    pane.scrollTo({ top: Math.max(offset, 0), behavior: 'smooth' });
+    const nextTop = Math.max(offset, 0);
+    pane.scrollTo({ top: nextTop, behavior: 'smooth' });
+    return nextTop;
+  }
+
+  /* ---------------- 目录跟随正文 ---------------- */
+  let tocSyncFrame = 0;
+  let activeTocId = '';
+  let tocJump = null;
+
+  function keepTocLinkVisible(link) {
+    const panel = tocList.closest('.toc');
+    if (!panel || !link || !panel.clientHeight) return;
+
+    const panelRect = panel.getBoundingClientRect();
+    const linkRect = link.getBoundingClientRect();
+    const padding = 12;
+
+    if (linkRect.top < panelRect.top + padding) {
+      panel.scrollTop -= panelRect.top + padding - linkRect.top;
+    } else if (linkRect.bottom > panelRect.bottom - padding) {
+      panel.scrollTop += linkRect.bottom - panelRect.bottom + padding;
+    }
+  }
+
+  function setActiveToc(id, reveal = true) {
+    if (!id || id === activeTocId) return;
+    const links = $$('a[data-target]', tocList);
+    const current = links.find((link) => link.dataset.target === id);
+    if (!current) return;
+
+    links.forEach((link) => {
+      const active = link === current;
+      link.classList.toggle('is-current', active);
+      if (active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    activeTocId = id;
+    if (reveal) keepTocLinkVisible(current);
+  }
+
+  function syncTocFromPreview() {
+    tocSyncFrame = 0;
+    if (panes.dataset.mode === 'edit' || !previewPane.clientHeight) return;
+
+    const headings = $$('h1, h2, h3', preview);
+    if (!headings.length) return;
+
+    // 点击目录触发的平滑滚动结束前，保持目标项高亮，避免途经标题时闪烁。
+    if (tocJump) {
+      const arrived = Math.abs(previewPane.scrollTop - tocJump.top) <= 1.5;
+      if (!arrived && performance.now() < tocJump.until) {
+        setActiveToc(tocJump.id);
+        return;
+      }
+      tocJump = null;
+    }
+
+    const paneTop = previewPane.getBoundingClientRect().top;
+    let current = headings[0];
+    headings.forEach((heading) => {
+      if (heading.getBoundingClientRect().top - paneTop <= 24) current = heading;
+    });
+
+    const maxScroll = paneMaxScroll(previewPane);
+    if (maxScroll > 0 && maxScroll - previewPane.scrollTop <= 2) {
+      current = headings[headings.length - 1];
+    }
+    setActiveToc(current.id);
+  }
+
+  function scheduleTocSync() {
+    if (tocSyncFrame) return;
+    tocSyncFrame = requestAnimationFrame(syncTocFromPreview);
   }
 
   /* ---------------- 编辑 / 预览同步滚动 ---------------- */
@@ -393,19 +468,27 @@
       syncScrollFrom = null;
       if (!active) return;
       syncPaneScroll(active, active === editorScroller ? previewPane : editorScroller);
+      scheduleTocSync();
     });
   }
 
   mdEditor.on('scroll', () => queuePaneScrollSync(editorScroller));
-  previewPane.addEventListener('scroll', () => queuePaneScrollSync(previewPane), { passive: true });
+  previewPane.addEventListener('scroll', () => {
+    queuePaneScrollSync(previewPane);
+    scheduleTocSync();
+  }, { passive: true });
+  ['wheel', 'touchstart', 'pointerdown'].forEach((type) => {
+    previewPane.addEventListener(type, () => { tocJump = null; }, { passive: true });
+  });
 
   tocList.addEventListener('click', (event) => {
     const link = event.target.closest('a[data-target]');
     if (!link) return;
     event.preventDefault();
-    $$('a', tocList).forEach((a) => a.classList.toggle('is-current', a === link));
     if (panes.dataset.mode === 'edit') setMode('split');
-    scrollPreviewTo(link.dataset.target);
+    const nextTop = scrollPreviewTo(link.dataset.target);
+    tocJump = { id: link.dataset.target, top: nextTop, until: performance.now() + 1500 };
+    setActiveToc(link.dataset.target);
   });
 
   /* ---------------- 统计 ---------------- */
@@ -1231,6 +1314,7 @@
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', String(active));
     });
+    scheduleTocSync();
   }
 
   $$('.mode').forEach((tab) => {
@@ -2042,6 +2126,7 @@
   window.addEventListener('beforeunload', () => {
     if (!isLeaving) saveDraft(false);
   });
+  window.addEventListener('resize', scheduleTocSync);
 
   /* ---------------- 初始化 ---------------- */
   (async () => {

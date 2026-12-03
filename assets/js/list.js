@@ -51,6 +51,24 @@
   const deleteAllModal = $('#deleteAllModal');
   const deleteAllSummary = $('#deleteAllSummary');
   const confirmDeleteAllBtn = $('#confirmDeleteAllBtn');
+  const imageCheckBtn = $('#imageCheckBtn');
+  const imageCheckModal = $('#imageCheckModal');
+  const imageCheckTotal = $('#imageCheckTotal');
+  const imageCheckUsed = $('#imageCheckUsed');
+  const imageCheckOrphan = $('#imageCheckOrphan');
+  const imageCheckProgress = $('#imageCheckProgress');
+  const imageCheckProgressText = $('#imageCheckProgressText');
+  const imageCheckPercent = $('#imageCheckPercent');
+  const imageCheckProgressBar = $('#imageCheckProgressBar');
+  const imageCheckSelectAll = $('#imageCheckSelectAll');
+  const imageCheckDeleteBtn = $('#imageCheckDeleteBtn');
+  const imageCheckDeleteText = $('#imageCheckDeleteText');
+  const imageCheckSelection = $('#imageCheckSelection');
+  const imageCheckList = $('#imageCheckList');
+  const imageCheckFootHint = $('#imageCheckFootHint');
+  const imageDeleteModal = $('#imageDeleteModal');
+  const imageDeleteSummary = $('#imageDeleteSummary');
+  const confirmImageDeleteBtn = $('#confirmImageDeleteBtn');
   const deleteModal = $('#deleteModal');
   const deleteArticleName = $('#deleteArticleName');
   const confirmDeleteBtn = $('#confirmDeleteBtn');
@@ -71,6 +89,17 @@
 
   let toastTimer = 0;
   const exportState = { q: '', selected: new Set(), items: [], imageSizes: new Map(), limit: 80, exporting: false };
+  const imageCheckState = {
+    images: [],
+    orphans: [],
+    selected: new Set(),
+    scanning: false,
+    deleting: false,
+    scanToken: 0,
+    thumbUrls: new Map(),
+    thumbObserver: null,
+    pendingDeleteIds: []
+  };
   let pendingDeleteId = null;
   let deleteTrigger = null;
   let deleting = false;
@@ -243,7 +272,7 @@
             <button class="pin-btn${pinned ? ' is-pinned' : ''}" type="button" data-pin-id="${Util.escapeHtml(item.id)}" data-pinned="${pinned}" aria-pressed="${pinned}" aria-label="${pinText}：${Util.escapeHtml(item.title)}" title="${pinText}">
               <svg class="icon"><use href="#i-pin"/></svg><span>${pinText}</span>
             </button>
-            <a class="edit-link" href="${editUrl}" aria-label="编辑：${Util.escapeHtml(item.title)}">
+            <a class="edit-link" href="${editUrl}" target="_blank" rel="noopener" aria-label="在新标签页编辑：${Util.escapeHtml(item.title)}">
               <svg class="icon"><use href="#i-pen"/></svg>编辑
             </a>
             <button class="delete-btn" type="button" data-delete-id="${Util.escapeHtml(item.id)}" aria-label="删除：${Util.escapeHtml(item.title)}">
@@ -338,6 +367,15 @@
       pagerEl.innerHTML = '';
       rangeEl.textContent = '显示 0-0 篇，共 0 篇';
     }
+  }
+
+  // 编辑页在新标签页打开，回到列表时同步一次最新数据。
+  let lastArticleRefresh = 0;
+  async function refreshArticlesOnReturn() {
+    const now = Date.now();
+    if (now - lastArticleRefresh < 500) return;
+    lastArticleRefresh = now;
+    await loadArticles();
   }
 
   /* ---------------- 分类编辑 ---------------- */
@@ -861,6 +899,298 @@
     }
   }
 
+  /* ---------------- 图片检查 ---------------- */
+  function setImageCheckProgress(percent, label = '') {
+    const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    imageCheckProgressBar.style.width = `${value}%`;
+    imageCheckPercent.textContent = `${value}%`;
+    imageCheckProgress.setAttribute('aria-valuenow', String(value));
+    if (label) imageCheckProgressText.textContent = label;
+  }
+
+  function disconnectImageCheckObserver() {
+    if (imageCheckState.thumbObserver) {
+      imageCheckState.thumbObserver.disconnect();
+      imageCheckState.thumbObserver = null;
+    }
+  }
+
+  function revokeImageCheckThumbUrls() {
+    imageCheckState.thumbUrls.forEach((url) => URL.revokeObjectURL(url));
+    imageCheckState.thumbUrls.clear();
+  }
+
+  function collectDraftImageUsage() {
+    const ids = new Set();
+    let count = 0;
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith('zjian.edit.draft.')) continue;
+      count += 1;
+      try {
+        const draft = JSON.parse(localStorage.getItem(key) || 'null');
+        Util.localImageIds(draft?.body || '').forEach((id) => ids.add(id));
+      } catch (error) {
+        // 损坏的草稿不参与引用判断。
+      }
+    }
+    return { ids, count };
+  }
+
+  function updateImageCheckControls() {
+    const orphans = imageCheckState.orphans;
+    const allSelected = orphans.length > 0 && imageCheckState.selected.size === orphans.length;
+    imageCheckSelectAll.disabled = imageCheckState.scanning || !orphans.length;
+    imageCheckSelectAll.textContent = allSelected ? '取消全选' : '全选';
+    imageCheckDeleteBtn.disabled = imageCheckState.scanning || imageCheckState.deleting || !imageCheckState.selected.size;
+    imageCheckDeleteText.textContent = allSelected
+      ? `删除全部图片（${imageCheckState.selected.size}）`
+      : `删除选中图片（${imageCheckState.selected.size}）`;
+
+    if (imageCheckState.scanning) imageCheckSelection.textContent = '正在检查图片引用…';
+    else if (!orphans.length) imageCheckSelection.textContent = '没有需要清理的图片';
+    else imageCheckSelection.textContent = `已选 ${imageCheckState.selected.size} / ${orphans.length} 张`;
+  }
+
+  function imageCheckItemTemplate(image) {
+    const checked = imageCheckState.selected.has(image.id);
+    const path = `blog-image/${encodeURIComponent(image.id)}`;
+    const type = String(image.type || '').replace(/^image\//, '').toUpperCase() || '图片';
+    const created = image.createdAt ? Util.formatListDate(image.createdAt) : '时间未知';
+    return `
+      <label class="image-check-item${checked ? ' is-selected' : ''}">
+        <input type="checkbox" data-check-image-id="${Util.escapeHtml(image.id)}" ${checked ? 'checked' : ''} aria-label="选择图片 ${Util.escapeHtml(path)}">
+        <span class="image-check-thumb" data-image-id="${Util.escapeHtml(image.id)}">
+          <span class="image-check-thumb-empty">预览</span>
+          <img alt="">
+        </span>
+        <span class="image-check-item-main">
+          <span class="image-check-item-name">${Util.escapeHtml(image.name || path)}</span>
+          <code class="image-check-item-path">${Util.escapeHtml(path)}</code>
+          <span class="image-check-item-meta">${Util.escapeHtml(formatBytes(image.size))} · ${Util.escapeHtml(type)} · ${Util.escapeHtml(created)}</span>
+        </span>
+      </label>`;
+  }
+
+  async function loadImageCheckThumb(node, token) {
+    if (!node || node.classList.contains('has-image') || node.classList.contains('is-missing')) return;
+    const id = node.dataset.imageId;
+    if (!id) return;
+    node.dataset.loading = '1';
+    try {
+      const image = await window.BlogDB.getImage(id);
+      if (token !== imageCheckState.scanToken || !node.isConnected) return;
+      if (!image?.blob) {
+        node.classList.add('is-missing');
+        const label = node.querySelector('.image-check-thumb-empty');
+        if (label) label.textContent = '缺失';
+        return;
+      }
+      let url = imageCheckState.thumbUrls.get(id);
+      if (!url) {
+        url = URL.createObjectURL(image.blob);
+        imageCheckState.thumbUrls.set(id, url);
+      }
+      const img = node.querySelector('img');
+      if (!img) return;
+      img.src = url;
+      img.alt = image.name || '未使用图片';
+      node.classList.add('has-image');
+    } catch (error) {
+      if (token !== imageCheckState.scanToken || !node.isConnected) return;
+      node.classList.add('is-missing');
+      const label = node.querySelector('.image-check-thumb-empty');
+      if (label) label.textContent = '缺失';
+    } finally {
+      delete node.dataset.loading;
+    }
+  }
+
+  function setupImageCheckThumbnails() {
+    disconnectImageCheckObserver();
+    const nodes = Array.from(imageCheckList.querySelectorAll('[data-image-id]'));
+    if (!nodes.length) return;
+    const token = imageCheckState.scanToken;
+    if (typeof IntersectionObserver !== 'function') {
+      nodes.forEach((node) => loadImageCheckThumb(node, token));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        loadImageCheckThumb(entry.target, token);
+      });
+    }, { root: imageCheckList, rootMargin: '120px' });
+    imageCheckState.thumbObserver = observer;
+    nodes.forEach((node) => observer.observe(node));
+  }
+
+  function renderImageCheckList() {
+    disconnectImageCheckObserver();
+    if (!imageCheckState.orphans.length) {
+      const text = imageCheckState.images.length
+        ? '检查完成，数据库里的图片都仍在使用中。'
+        : '数据库里还没有本地图片。';
+      imageCheckList.innerHTML = `<div class="image-check-empty"><p>${text}</p></div>`;
+      updateImageCheckControls();
+      return;
+    }
+
+    imageCheckList.innerHTML = imageCheckState.orphans.map(imageCheckItemTemplate).join('');
+    setupImageCheckThumbnails();
+    updateImageCheckControls();
+  }
+
+  async function startImageCheck() {
+    const token = imageCheckState.scanToken + 1;
+    imageCheckState.scanToken = token;
+    imageCheckState.scanning = true;
+    imageCheckState.deleting = false;
+    imageCheckState.images = [];
+    imageCheckState.orphans = [];
+    imageCheckState.selected.clear();
+    disconnectImageCheckObserver();
+    revokeImageCheckThumbUrls();
+
+    imageCheckTotal.textContent = '0';
+    imageCheckUsed.textContent = '0';
+    imageCheckOrphan.textContent = '0';
+    imageCheckFootHint.textContent = '正在扫描图片引用，请稍候…';
+    imageCheckList.innerHTML = '<div class="image-check-empty"><span class="image-check-spinner"></span><p>正在读取图片数据库…</p></div>';
+    setImageCheckProgress(0, '正在读取文章和图片…');
+    updateImageCheckControls();
+
+    try {
+      await window.BlogDB.ready();
+      const [items, images] = await Promise.all([
+        window.BlogDB.list(),
+        window.BlogDB.listImageMeta()
+      ]);
+      if (token !== imageCheckState.scanToken) return;
+
+      const used = new Set();
+      items.forEach((article) => {
+        Util.localImageIds(article.body).forEach((id) => used.add(id));
+      });
+      const drafts = collectDraftImageUsage();
+      drafts.ids.forEach((id) => used.add(id));
+
+      imageCheckState.images = images;
+      imageCheckTotal.textContent = String(images.length);
+      const orphans = [];
+      const chunkSize = Math.max(1, Math.ceil(images.length / 50));
+
+      if (!images.length) {
+        setImageCheckProgress(100, '检查完成：数据库里还没有本地图片');
+      }
+
+      for (let index = 0; index < images.length; index += chunkSize) {
+        if (token !== imageCheckState.scanToken) return;
+        images.slice(index, index + chunkSize).forEach((image) => {
+          if (!used.has(image.id)) orphans.push(image);
+        });
+        const scanned = Math.min(images.length, index + chunkSize);
+        imageCheckOrphan.textContent = String(orphans.length);
+        setImageCheckProgress(
+          8 + (92 * scanned) / images.length,
+          `正在检查第 ${scanned} / ${images.length} 张图片…`
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      if (token !== imageCheckState.scanToken) return;
+
+      orphans.sort((a, b) => (new Date(b.createdAt) - new Date(a.createdAt)) || String(a.name).localeCompare(String(b.name)));
+      imageCheckState.orphans = orphans;
+      imageCheckState.selected = new Set(orphans.map((image) => image.id));
+      imageCheckState.scanning = false;
+      imageCheckUsed.textContent = String(images.length - orphans.length);
+      imageCheckOrphan.textContent = String(orphans.length);
+      setImageCheckProgress(
+        100,
+        !images.length
+          ? '检查完成：数据库里还没有本地图片'
+          : (orphans.length ? `检查完成：发现 ${orphans.length} 张未被引用的图片` : '检查完成：所有图片都仍在使用中')
+      );
+      const orphanBytes = orphans.reduce((total, image) => total + (Number(image.size) || 0), 0);
+      imageCheckFootHint.textContent = `已检查 ${items.length} 篇文章、${drafts.count} 份草稿；未引用图片约 ${formatBytes(orphanBytes)}。`;
+      renderImageCheckList();
+    } catch (error) {
+      if (token !== imageCheckState.scanToken) return;
+      imageCheckState.scanning = false;
+      setImageCheckProgress(0, '图片检查失败');
+      imageCheckList.innerHTML = `<div class="image-check-empty"><p>${Util.escapeHtml(error.message || '读取图片失败，请重试')}</p></div>`;
+      imageCheckFootHint.textContent = '检查失败，请关闭窗口后重新打开。';
+      updateImageCheckControls();
+    }
+  }
+
+  function openImageCheck() {
+    imageCheckModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    imageCheckModal.querySelector('.modal-close')?.focus();
+    startImageCheck();
+  }
+
+  function closeImageCheck() {
+    if (imageCheckState.deleting) return;
+    imageCheckState.scanToken += 1;
+    imageCheckState.scanning = false;
+    imageDeleteModal.hidden = true;
+    imageCheckState.pendingDeleteIds = [];
+    disconnectImageCheckObserver();
+    revokeImageCheckThumbUrls();
+    imageCheckModal.hidden = true;
+    document.body.style.overflow = '';
+    imageCheckBtn.focus();
+  }
+
+  function openImageDeleteConfirm() {
+    if (imageCheckState.scanning || imageCheckState.deleting) return;
+    const targets = imageCheckState.orphans.filter((image) => imageCheckState.selected.has(image.id));
+    if (!targets.length) {
+      toast('请先选择要删除的图片');
+      return;
+    }
+    imageCheckState.pendingDeleteIds = targets.map((image) => image.id);
+    const bytes = targets.reduce((total, image) => total + (Number(image.size) || 0), 0);
+    imageDeleteSummary.textContent = `${targets.length} 张图片，约 ${formatBytes(bytes)}`;
+    confirmImageDeleteBtn.disabled = false;
+    confirmImageDeleteBtn.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>确认删除';
+    imageDeleteModal.hidden = false;
+    imageDeleteModal.querySelector('.delete-cancel')?.focus();
+  }
+
+  function closeImageDeleteConfirm(restoreFocus = true) {
+    if (imageCheckState.deleting) return;
+    imageDeleteModal.hidden = true;
+    imageCheckState.pendingDeleteIds = [];
+    if (restoreFocus) imageCheckDeleteBtn.focus();
+  }
+
+  async function confirmDeleteUnusedImages() {
+    if (imageCheckState.deleting) return;
+    const ids = imageCheckState.pendingDeleteIds.slice();
+    if (!ids.length) return;
+
+    imageCheckState.deleting = true;
+    confirmImageDeleteBtn.disabled = true;
+    confirmImageDeleteBtn.textContent = '正在删除…';
+    try {
+      const deleted = await window.BlogDB.cleanupImages(ids);
+      imageCheckState.deleting = false;
+      closeImageDeleteConfirm(false);
+      toast(deleted ? `已删除 ${deleted} 张未使用的图片` : '没有图片被删除，可能已经不再处于未引用状态');
+      if (!imageCheckModal.hidden) await startImageCheck();
+    } catch (error) {
+      imageCheckState.deleting = false;
+      confirmImageDeleteBtn.disabled = false;
+      confirmImageDeleteBtn.innerHTML = '<svg class="icon"><use href="#i-trash"/></svg>确认删除';
+      toast(error.message || '删除图片失败，请重试');
+    }
+  }
+
   /* ---------------- 删除文章 ---------------- */
   function openDelete(id, trigger) {
     const article = articles.find((item) => item.id === id);
@@ -1233,6 +1563,7 @@
 
   backupBtn.addEventListener('click', openBackup);
   deleteAllBtn.addEventListener('click', openDeleteAll);
+  imageCheckBtn.addEventListener('click', openImageCheck);
   exportBackupBtn.addEventListener('click', downloadBackup);
   exportSearch.addEventListener('input', () => {
     exportState.q = exportSearch.value;
@@ -1281,6 +1612,33 @@
     element.addEventListener('click', closeDeleteAll);
   });
   confirmDeleteAllBtn.addEventListener('click', confirmDeleteAllArticles);
+  imageCheckSelectAll.addEventListener('click', () => {
+    const selectAll = imageCheckState.selected.size !== imageCheckState.orphans.length;
+    imageCheckState.selected.clear();
+    if (selectAll) imageCheckState.orphans.forEach((image) => imageCheckState.selected.add(image.id));
+    imageCheckList.querySelectorAll('input[data-check-image-id]').forEach((input) => {
+      const checked = imageCheckState.selected.has(input.dataset.checkImageId);
+      input.checked = checked;
+      input.closest('.image-check-item')?.classList.toggle('is-selected', checked);
+    });
+    updateImageCheckControls();
+  });
+  imageCheckDeleteBtn.addEventListener('click', openImageDeleteConfirm);
+  imageCheckList.addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-check-image-id]');
+    if (!input) return;
+    if (input.checked) imageCheckState.selected.add(input.dataset.checkImageId);
+    else imageCheckState.selected.delete(input.dataset.checkImageId);
+    input.closest('.image-check-item')?.classList.toggle('is-selected', input.checked);
+    updateImageCheckControls();
+  });
+  imageCheckModal.querySelectorAll('[data-close-image-check]').forEach((element) => {
+    element.addEventListener('click', closeImageCheck);
+  });
+  imageDeleteModal.querySelectorAll('[data-close-image-delete]').forEach((element) => {
+    element.addEventListener('click', () => closeImageDeleteConfirm());
+  });
+  confirmImageDeleteBtn.addEventListener('click', confirmDeleteUnusedImages);
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (!categoryMenu.hidden) {
@@ -1291,6 +1649,8 @@
       tagFilterBtn.focus();
     } else if (!tagModal.hidden) closeTagModal();
     else if (!categoryModal.hidden) closeCategoryModal();
+    else if (!imageDeleteModal.hidden) closeImageDeleteConfirm();
+    else if (!imageCheckModal.hidden) closeImageCheck();
     else if (!deleteAllModal.hidden) closeDeleteAll();
     else if (!deleteModal.hidden) closeDelete();
     else if (!backupModal.hidden) closeBackup();
@@ -1301,6 +1661,10 @@
   });
   window.addEventListener('focus', loadCategoriesFromStorage);
   window.addEventListener('focus', loadTagsFromStorage);
+  window.addEventListener('focus', refreshArticlesOnReturn);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshArticlesOnReturn();
+  });
   window.addEventListener('pageshow', loadCategoriesFromStorage);
   window.addEventListener('pageshow', loadTagsFromStorage);
 
