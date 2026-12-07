@@ -107,7 +107,8 @@
   let tagMenuOpen = false;
   let selectedCategory = '';
   let categoryMenuOpen = false;
-  let selectedVisibility = 'public';
+  let selectedVisibility = 'private';
+  let visibilityTouched = false;
   let visibilityMenuOpen = false;
   let dirty = false;
   let importBusy = false;
@@ -1391,6 +1392,7 @@
       body: editorValue(),
       cat: selectedCategory,
       visibility: selectedVisibility,
+      visibilityTouched,
       tags: selectedTags.slice(),
       summary: summaryInput.value,
       articleId,
@@ -1424,7 +1426,12 @@
     titleInput.value = draft.title || '';
     setEditorValue(draft.body || '', false);
     setCategoryValue(draft.cat);
-    setVisibilityValue(draft.visibility);
+    // 新建文章默认私密；只有用户手动选择过“公开”的草稿才恢复公开。
+    const draftVisibility = articleId
+      ? (draft.visibility ?? currentArticle?.visibility)
+      : (draft.visibilityTouched ? draft.visibility : 'private');
+    visibilityTouched = Boolean(draft.visibilityTouched);
+    setVisibilityValue(draftVisibility);
     setTagValue(draft.tags);
     summaryInput.value = draft.summary || '';
     updateSummaryCount();
@@ -1608,10 +1615,11 @@
     markDirty();
   }
 
-  /* ---------------- 公开 / 私密选择 ---------------- */
+  /* ---------------- 可见范围选择 ---------------- */
   const VISIBILITY_OPTIONS = [
-    { id: 'public', label: '公开', hint: '只读站点可见' },
-    { id: 'private', label: '私密', hint: '只读站点不展示' }
+    { id: 'private', label: '永久私密', hint: '只读站点不展示' },
+    { id: 'public', label: '永久公开', hint: '只读站点可见' },
+    { id: 'keep_private', label: '保持私密', hint: '默认隐藏，可在“可见范围”中批量设为暂时公开' }
   ];
 
   function renderVisibilitySelect() {
@@ -1623,12 +1631,15 @@
       </button>`;
     }).join('');
     const current = VISIBILITY_OPTIONS.find((item) => item.id === selectedVisibility) || VISIBILITY_OPTIONS[0];
-    visibilitySelectValue.innerHTML = `<span class="tag-chip${current.id === 'private' ? ' is-private' : ''}">${current.label}</span>`;
+    const chipClass = current.id === 'private'
+      ? ' is-private'
+      : (current.id === 'keep_private' ? ' is-keep-private' : '');
+    visibilitySelectValue.innerHTML = `<span class="tag-chip${chipClass}">${current.label}</span>`;
     visibilitySelectBtn.title = current.hint;
   }
 
   function setVisibilityValue(value) {
-    selectedVisibility = value === 'private' ? 'private' : 'public';
+    selectedVisibility = Util.normalizeVisibility(value);
     renderVisibilitySelect();
   }
 
@@ -1652,9 +1663,10 @@
   }
 
   function selectVisibility(value) {
-    if (value !== 'private' && value !== 'public') return;
+    if (!VISIBILITY_OPTIONS.some((item) => item.id === value)) return;
     if (value === selectedVisibility) return;
     selectedVisibility = value;
+    visibilityTouched = true;
     renderVisibilitySelect();
     markDirty();
   }
@@ -1669,6 +1681,7 @@
     titleInput.value = article.title || '';
     setEditorValue(article.body || '', false);
     setCategoryValue(article.cat);
+    visibilityTouched = false;
     setVisibilityValue(article.visibility);
     setTagValue(article.tags);
     summaryInput.value = article.summary || '';
@@ -1683,7 +1696,8 @@
 
   async function loadPage() {
     setCategoryValue(Util.getCategories()[0]?.id || '');
-    setVisibilityValue('public');
+    visibilityTouched = false;
+    setVisibilityValue('private');
     renderTagSelect();
     updateSummaryCount();
 
@@ -1773,6 +1787,7 @@
     closeTagMenu();
     closeCategoryMenu();
     closeVisibilityMenu();
+    if (!articleId && !visibilityTouched) selectedVisibility = 'private';
     renderTagSelect();
     renderCategorySelect();
     renderVisibilitySelect();
@@ -1811,6 +1826,7 @@
       body: editorValue(),
       cat: selectedCategory,
       visibility: selectedVisibility,
+      visibilityTouched,
       tags: selectedTags.slice(),
       summary: summaryInput.value.trim() || Util.summarize(editorValue())
     };

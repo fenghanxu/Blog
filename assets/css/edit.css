@@ -210,6 +210,7 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   color:#6f4fc0;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;
 }
 .tag-chip.is-private{background:#f5f3f8;border-color:#e6e1ef;color:#7b718c}
+.tag-chip.is-keep-private{background:#f0f7ff;border-color:#d6e6fb;color:#3b6fa8}
 .tag-select-caret{
   position:absolute;right:11px;top:50%;width:14px;height:14px;
   color:#9d91b3;transform:translateY(-50%);transition:transform .18s;
@@ -223,7 +224,7 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 }
 .tag-select-menu[hidden]{display:none}
 #categorySelectMenu{min-width:238px}
-#visibilitySelectMenu{min-width:170px}
+#visibilitySelectMenu{min-width:190px}
 @keyframes tag-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .tag-select-options{max-height:190px;overflow:auto;overscroll-behavior:contain}
 .tag-option{

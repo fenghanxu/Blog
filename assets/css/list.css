@@ -114,7 +114,7 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .category-menu-edit .icon{width:13px;height:13px;color:#9b7fe0}
 
 .tools{display:flex;align-items:center;gap:10px;margin-left:auto;flex:none;min-width:0}
-.backup-btn,.delete-all-btn,.image-check-btn{
+.backup-btn,.delete-all-btn,.image-check-btn,.visibility-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:38px;padding:0 12px;flex:none;
   border:1px solid var(--line);border-radius:10px;background:#fcfbff;
@@ -125,6 +125,8 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .backup-btn:hover{background:#fff;border-color:#dfd3f7;color:var(--purple-strong);box-shadow:0 4px 12px rgba(124,58,237,.07)}
 .image-check-btn .icon{width:14px;height:14px;color:#8a72c6}
 .image-check-btn:hover{background:#fff;border-color:#dfd3f7;color:var(--purple-strong);box-shadow:0 4px 12px rgba(124,58,237,.07)}
+.visibility-btn .icon{width:14px;height:14px;color:#7d64b8}
+.visibility-btn:hover{background:#fff;border-color:#dfd3f7;color:var(--purple-strong);box-shadow:0 4px 12px rgba(124,58,237,.07)}
 .delete-all-btn .icon{width:14px;height:14px;color:#c25656}
 .delete-all-btn:hover{background:#fff7f7;border-color:#f0caca;color:#b91c1c;box-shadow:0 4px 12px rgba(185,28,28,.07)}
 .delete-all-btn:disabled{opacity:.5;cursor:not-allowed;background:#fcfbff;border-color:var(--line);color:#a79fb4;box-shadow:none}
@@ -244,6 +246,8 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   letter-spacing:.1px;vertical-align:2px;white-space:nowrap;
 }
 .visibility-badge.is-private{border-color:#e6e1ef;background:#f5f3f8;color:#7b718c}
+.visibility-badge.is-keep-private{border-color:#d6e6fb;background:#f1f7ff;color:#3b6fa8}
+.visibility-badge.is-temporary-public{border-color:#f3ddb5;background:#fff8e8;color:#9a6515}
 .row-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:10px;min-width:0}
 .row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .edit-link{
@@ -411,6 +415,60 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .backup-file:hover{background:var(--purple-soft);border-color:#c6b1ef;color:var(--purple-strong)}
 .backup-file.is-busy{opacity:.6;pointer-events:none}
 .backup-note{margin:0;color:#a49bb6;font-size:10.5px;line-height:1.7}
+
+/* 可见范围 */
+.visibility-card{width:min(620px,100%)}
+.visibility-body{display:grid;gap:13px;padding:18px 24px}
+.visibility-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.visibility-stat{
+  display:flex;align-items:baseline;gap:5px;min-width:0;padding:11px 13px;
+  border:1px solid var(--line);border-radius:12px;background:#fcfbff;
+}
+.visibility-stat span{color:#8e85a2;font-size:11.5px}
+.visibility-stat strong{color:#4b3d6b;font-family:var(--mono);font-size:21px;line-height:1;letter-spacing:-.5px}
+.visibility-stat small{color:#aaa1bb;font-size:10.5px}
+.visibility-stat.is-public strong{color:#2f7d4c}
+.visibility-stat.is-private strong{color:#6f637f}
+.visibility-stat.is-keep strong{color:#3b6fa8}
+.visibility-stat.is-temp strong{color:#9a6515}
+.visibility-action{
+  display:grid;gap:12px;padding:15px;border:1px solid #e7dcfa;border-radius:14px;
+  background:linear-gradient(160deg,#faf7ff,#fff 70%);
+}
+.visibility-action-head{display:flex;align-items:flex-start;gap:11px}
+.visibility-action-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:#f2eaff;color:var(--purple-strong)}
+.visibility-action-icon .icon{width:15px;height:15px}
+.visibility-action h3{margin:0 0 3px;color:#3b3153;font-size:13.5px}
+.visibility-action p{margin:0;color:#8f86a4;font-size:11.5px;line-height:1.7}
+.visibility-action-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.visibility-primary,.visibility-secondary{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:36px;padding:0 13px;border-radius:9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s,filter .15s;
+}
+.visibility-primary{
+  border:1px solid #7c3aed;color:#fff;
+  background:linear-gradient(135deg,#9061f9,#7c3aed 60%,#6d28d9);
+  box-shadow:0 6px 15px rgba(124,58,237,.22);
+}
+.visibility-primary:hover{filter:brightness(1.05)}
+.visibility-secondary{border:1px solid var(--line-strong);background:#fff;color:#6b51a8}
+.visibility-secondary:hover{background:var(--purple-soft);border-color:#d6c6f5;color:var(--purple-strong)}
+.visibility-primary:disabled,.visibility-secondary:disabled{opacity:.5;cursor:not-allowed;filter:none;box-shadow:none}
+.visibility-primary .icon,.visibility-secondary .icon{width:13px;height:13px}
+.visibility-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#8f86a4;font-size:11px}
+.visibility-list{
+  display:grid;gap:4px;max-height:190px;overflow:auto;padding:5px;
+  border:1px solid var(--line-soft);border-radius:10px;background:#fff;scrollbar-width:thin;
+}
+.visibility-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:#fcfbff}
+.visibility-item:hover{background:#faf7ff;border-color:#eee5fb}
+.visibility-item-title{min-width:0;overflow:hidden;color:#453a5f;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.visibility-item .visibility-badge{margin-left:0;flex:none;font-size:10.5px;font-weight:600;vertical-align:0}
+.visibility-empty{margin:0;padding:16px 8px;color:#a49bb6;font-size:11.5px;text-align:center}
+.visibility-note{margin:0;color:#a49bb6;font-size:10.5px;line-height:1.7}
+.visibility-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 24px 18px;border-top:1px solid var(--line-soft)}
+.visibility-foot>span{color:#a49bb6;font-size:10.5px;line-height:1.6}
 
 /* 图片检查 */
 .image-check-card{

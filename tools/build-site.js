@@ -145,8 +145,13 @@ function categoryLabel(id) {
 /* ---------------- 读取数据 ---------------- */
 
 const backup = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+function isPublicArticle(item) {
+  // 旧备份没有 visibility 字段时仍按公开处理，保持既有只读站点兼容。
+  const visibility = String(item.visibility || 'public');
+  return visibility === 'public' || (visibility === 'keep_private' && item.temporaryPublic === true);
+}
 const rawArticles = (backup.articles || []).filter((item) => (
-  item && item.title && String(item.visibility || 'public') !== 'private'
+  item && item.title && isPublicArticle(item)
 ));
 const rawImages = backup.images || [];
 

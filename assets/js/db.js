@@ -96,6 +96,11 @@
     const importedAt = normalizeStamp(input.importedAt === undefined ? existing?.importedAt : input.importedAt);
     const pinnedAt = normalizeStamp(input.pinnedAt === undefined ? existing?.pinnedAt : input.pinnedAt);
     const unpinnedAt = normalizeStamp(input.unpinnedAt === undefined ? existing?.unpinnedAt : input.unpinnedAt);
+    const visibility = Util.normalizeVisibility(input.visibility ?? existing?.visibility);
+    // “暂时公开”只对“保持私密”的文章生效，其余范围强制关闭临时开关。
+    const temporaryPublic = visibility === 'keep_private'
+      ? (input.temporaryPublic ?? existing?.temporaryPublic) === true
+      : false;
 
     return {
       id: existing?.id || input.id || Util.createId(),
@@ -113,8 +118,9 @@
       fakeReads: isValidFakeReads(input.fakeReads ?? existing?.fakeReads)
         ? Math.round(Number(input.fakeReads ?? existing?.fakeReads) * 10) / 10
         : randomFakeReads(),
-      // 可见范围：private 的文章不会进入公开只读站点。
-      visibility: (input.visibility ?? existing?.visibility) === 'private' ? 'private' : 'public',
+      // 可见范围：只有公开或“保持私密 + 暂时公开”会进入只读站点；新文章默认私密。
+      visibility,
+      temporaryPublic,
       likes: Math.max(0, Number(input.likes ?? existing?.likes ?? 0) || 0),
       pinnedAt,
       unpinnedAt
@@ -148,7 +154,11 @@
 
   async function create(input) {
     const db = await openDB();
-    const record = normalize(input);
+    // 新文章默认私密；只有编辑器明确标记为用户手动选择“公开”时才保留公开。
+    const record = normalize({
+      ...input,
+      visibility: input.visibilityTouched === true ? input.visibility : 'private'
+    });
     const tx = db.transaction(STORE, 'readwrite');
     await requestResult(tx.objectStore(STORE).add(record));
     await transactionDone(tx);
@@ -175,6 +185,26 @@
     return update(id, pinned
       ? { pinnedAt: stamp, unpinnedAt: '' }
       : { pinnedAt: '', unpinnedAt: stamp });
+  }
+
+  /** 批量打开或关闭“保持私密”文章的暂时公开状态。 */
+  async function setKeepPrivateTemporaryPublic(active) {
+    const db = await openDB();
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const rows = await requestResult(store.getAll());
+    const nextValue = active === true;
+    let changed = 0;
+
+    rows.forEach((row) => {
+      if (Util.normalizeVisibility(row.visibility) !== 'keep_private') return;
+      if ((row.temporaryPublic === true) === nextValue) return;
+      store.put({ ...row, visibility: 'keep_private', temporaryPublic: nextValue });
+      changed += 1;
+    });
+
+    await transactionDone(tx);
+    return changed;
   }
 
   async function remove(id) {
@@ -567,12 +597,14 @@
     const store = tx.objectStore(STORE);
     const rows = await requestResult(store.getAll());
     rows.forEach((row) => {
-      const visibility = row.visibility === 'private' ? 'private' : 'public';
-      if (!isValidFakeReads(row.fakeReads) || row.visibility !== visibility) {
+      const visibility = Util.normalizeVisibility(row.visibility);
+      const temporaryPublic = visibility === 'keep_private' && row.temporaryPublic === true;
+      if (!isValidFakeReads(row.fakeReads) || row.visibility !== visibility || Boolean(row.temporaryPublic) !== temporaryPublic) {
         store.put({
           ...row,
           fakeReads: isValidFakeReads(row.fakeReads) ? row.fakeReads : randomFakeReads(),
-          visibility
+          visibility,
+          temporaryPublic
         });
       }
     });
@@ -614,6 +646,7 @@
     ready,
     remove,
     removeAll,
+    setKeepPrivateTemporaryPublic,
     setPinned,
     update
   };

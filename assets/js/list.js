@@ -72,6 +72,20 @@
   const imageDeleteModal = $('#imageDeleteModal');
   const imageDeleteSummary = $('#imageDeleteSummary');
   const confirmImageDeleteBtn = $('#confirmImageDeleteBtn');
+  const visibilityBtn = $('#visibilityBtn');
+  const visibilityModal = $('#visibilityModal');
+  const visibilityPublicCount = $('#visibilityPublicCount');
+  const visibilityPrivateCount = $('#visibilityPrivateCount');
+  const visibilityKeepCount = $('#visibilityKeepCount');
+  const visibilityTempCount = $('#visibilityTempCount');
+  const visibilityHint = $('#visibilityHint');
+  const visibilityMakePublicBtn = $('#visibilityMakePublicBtn');
+  const visibilityMakePublicText = $('#visibilityMakePublicText');
+  const visibilityRestoreBtn = $('#visibilityRestoreBtn');
+  const visibilityRestoreText = $('#visibilityRestoreText');
+  const visibilityList = $('#visibilityList');
+  const visibilityListCount = $('#visibilityListCount');
+  const visibilityFootHint = $('#visibilityFootHint');
   const deleteModal = $('#deleteModal');
   const deleteArticleName = $('#deleteArticleName');
   const confirmDeleteBtn = $('#confirmDeleteBtn');
@@ -107,6 +121,7 @@
   let deleteTrigger = null;
   let deleting = false;
   let deletingAll = false;
+  let visibilityBusy = false;
   function toast(message) {
     toastEl.textContent = message;
     toastEl.classList.add('is-show');
@@ -290,13 +305,14 @@
     const editUrl = `edit.html?id=${encodeURIComponent(item.id)}`;
     const pinned = Boolean(item.pinnedAt);
     const pinText = pinned ? '取消置顶' : '置顶';
-    const isPrivate = item.visibility === 'private';
+    const visibility = Util.resolveVisibility(item.visibility, item.temporaryPublic === true);
+    const visibilityMeta = Util.VISIBILITY[visibility] || Util.VISIBILITY.private;
 
     return `
       <article class="row${pinned ? ' is-pinned' : ''}" data-id="${Util.escapeHtml(item.id)}">
         <span class="row-cat"><span class="category-badge">${Util.escapeHtml(Util.categoryLabel(item.cat))}</span></span>
         <a class="row-main" href="${detailUrl}" target="_blank" rel="noopener" aria-label="在新标签页阅读：${Util.escapeHtml(item.title)}">
-          <h2 class="title">${Util.escapeHtml(item.title)}<span class="visibility-badge ${isPrivate ? 'is-private' : 'is-public'}" title="${isPrivate ? '私密文章不会出现在只读站点' : '公开文章会出现在只读站点'}">${isPrivate ? '私密' : '公开'}</span></h2>
+          <h2 class="title">${Util.escapeHtml(item.title)}<span class="visibility-badge is-${visibilityMeta.tone}" title="${visibilityMeta.hint}">${visibilityMeta.label}</span></h2>
           <p class="summary">${Util.escapeHtml(item.summary || '暂无摘要')}</p>
           <div class="tags">${tags}</div>
         </a>
@@ -399,6 +415,7 @@
       renderCategories();
       renderTags();
       render();
+      if (!visibilityModal.hidden) renderVisibilityModal();
     } catch (error) {
       setEmpty('error', '读取文章失败', error.message || '请刷新页面重试', '重新加载');
       totalEl.textContent = '共 0 篇';
@@ -1184,6 +1201,91 @@
     imageCheckBtn.focus();
   }
 
+  /* ---------------- 可见范围 ---------------- */
+  function visibilityStats(rows = articles) {
+    const stats = { public: 0, private: 0, keep: 0, temp: 0, keepRows: [] };
+    rows.forEach((item) => {
+      const visibility = Util.normalizeVisibility(item.visibility);
+      if (visibility === 'public') {
+        stats.public += 1;
+      } else if (visibility === 'keep_private') {
+        stats.keepRows.push(item);
+        if (item.temporaryPublic === true) stats.temp += 1;
+        else stats.keep += 1;
+      } else {
+        stats.private += 1;
+      }
+    });
+    stats.keepRows.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return stats;
+  }
+
+  function renderVisibilityModal() {
+    if (!visibilityModal) return;
+    const stats = visibilityStats();
+    const keepTotal = stats.keep + stats.temp;
+    visibilityPublicCount.textContent = stats.public;
+    visibilityPrivateCount.textContent = stats.private;
+    visibilityKeepCount.textContent = stats.keep;
+    visibilityTempCount.textContent = stats.temp;
+    visibilityHint.textContent = stats.keep
+      ? `把 ${stats.keep} 篇“保持私密”文章切换为“暂时公开”。`
+      : (stats.temp ? '当前没有待切换的“保持私密”文章。' : '还没有“保持私密”文章；可在编辑器里选择这个范围。');
+    visibilityMakePublicBtn.disabled = visibilityBusy || stats.keep === 0;
+    visibilityRestoreBtn.disabled = visibilityBusy || stats.temp === 0;
+    visibilityMakePublicText.textContent = visibilityBusy
+      ? '正在切换…'
+      : (stats.keep ? `全部设为暂时公开（${stats.keep} 篇）` : '全部设为暂时公开');
+    visibilityRestoreText.textContent = visibilityBusy
+      ? '正在切换…'
+      : (stats.temp ? `全部恢复为保持私密（${stats.temp} 篇）` : '全部恢复为保持私密');
+    visibilityListCount.textContent = `共 ${keepTotal} 篇`;
+    visibilityFootHint.textContent = `共 ${articles.length} 篇；只有“保持私密”会参与批量切换。`;
+
+    if (!keepTotal) {
+      visibilityList.innerHTML = '<p class="visibility-empty">还没有“保持私密”文章。编辑文章时选择“保持私密”即可加入这里。</p>';
+      return;
+    }
+    const shown = stats.keepRows.slice(0, 80);
+    visibilityList.innerHTML = shown.map((item) => {
+      const temporary = item.temporaryPublic === true;
+      return `<div class="visibility-item"><span class="visibility-item-title">${Util.escapeHtml(item.title)}</span><span class="visibility-badge ${temporary ? 'is-temporary-public' : 'is-keep-private'}">${temporary ? '暂时公开' : '保持私密'}</span></div>`;
+    }).join('') + (stats.keepRows.length > shown.length
+      ? `<p class="visibility-empty">还有 ${stats.keepRows.length - shown.length} 篇未显示</p>`
+      : '');
+  }
+
+  function openVisibilityModal() {
+    visibilityModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    renderVisibilityModal();
+    visibilityModal.querySelector('.modal-close')?.focus();
+  }
+
+  function closeVisibilityModal() {
+    visibilityModal.hidden = true;
+    document.body.style.overflow = '';
+    visibilityBtn.focus();
+  }
+
+  async function applyKeepPrivateTemporary(active) {
+    if (visibilityBusy) return;
+    visibilityBusy = true;
+    renderVisibilityModal();
+    try {
+      const changed = await window.BlogDB.setKeepPrivateTemporaryPublic(active);
+      await loadArticles();
+      toast(changed
+        ? `已把 ${changed} 篇文章切换为${active ? '暂时公开' : '保持私密'}`
+        : '没有需要切换的文章');
+    } catch (error) {
+      toast(error.message || '切换失败，请重试');
+    } finally {
+      visibilityBusy = false;
+      if (!visibilityModal.hidden) renderVisibilityModal();
+    }
+  }
+
   function openImageDeleteConfirm() {
     if (imageCheckState.scanning || imageCheckState.deleting) return;
     const targets = imageCheckState.orphans.filter((image) => imageCheckState.selected.has(image.id));
@@ -1619,6 +1721,7 @@
 
   backupBtn.addEventListener('click', openBackup);
   deleteAllBtn.addEventListener('click', openDeleteAll);
+  visibilityBtn.addEventListener('click', openVisibilityModal);
   imageCheckBtn.addEventListener('click', openImageCheck);
   exportBackupBtn.addEventListener('click', downloadBackup);
   exportSearch.addEventListener('input', () => {
@@ -1691,6 +1794,11 @@
   imageCheckModal.querySelectorAll('[data-close-image-check]').forEach((element) => {
     element.addEventListener('click', closeImageCheck);
   });
+  visibilityModal.querySelectorAll('[data-close-visibility]').forEach((element) => {
+    element.addEventListener('click', closeVisibilityModal);
+  });
+  visibilityMakePublicBtn.addEventListener('click', () => applyKeepPrivateTemporary(true));
+  visibilityRestoreBtn.addEventListener('click', () => applyKeepPrivateTemporary(false));
   imageDeleteModal.querySelectorAll('[data-close-image-delete]').forEach((element) => {
     element.addEventListener('click', () => closeImageDeleteConfirm());
   });
@@ -1710,6 +1818,7 @@
     else if (!categoryModal.hidden) closeCategoryModal();
     else if (!imageDeleteModal.hidden) closeImageDeleteConfirm();
     else if (!imageCheckModal.hidden) closeImageCheck();
+    else if (!visibilityModal.hidden) closeVisibilityModal();
     else if (!deleteAllModal.hidden) closeDeleteAll();
     else if (!deleteModal.hidden) closeDelete();
     else if (!backupModal.hidden) closeBackup();

@@ -29,6 +29,31 @@
   const TAG_LIMIT = 30;
   const TAGS = [];
 
+  const VISIBILITY = {
+    public: { id: 'public', label: '永久公开', hint: '只读站点可见', tone: 'public' },
+    private: { id: 'private', label: '永久私密', hint: '只读站点不展示', tone: 'private' },
+    keep_private: { id: 'keep_private', label: '保持私密', hint: '默认隐藏，可在“可见范围”中批量设为暂时公开', tone: 'keep-private' },
+    temporary_public: { id: 'temporary_public', label: '暂时公开', hint: '当前在只读站点展示，可在“可见范围”中恢复为保持私密', tone: 'temporary-public' }
+  };
+
+  function normalizeVisibility(value) {
+    return value === 'public' || value === 'keep_private' ? value : 'private';
+  }
+
+  function resolveVisibility(value, temporaryPublic = false) {
+    const base = normalizeVisibility(value);
+    return base === 'keep_private' && temporaryPublic === true ? 'temporary_public' : base;
+  }
+
+  function visibilityLabel(value, temporaryPublic = false) {
+    return VISIBILITY[resolveVisibility(value, temporaryPublic)].label;
+  }
+
+  function isPublicVisibility(value, temporaryPublic = false) {
+    const resolved = resolveVisibility(value, temporaryPublic);
+    return resolved === 'public' || resolved === 'temporary_public';
+  }
+
   function cleanCategoryLabel(value) {
     return Array.from(String(value || '').replace(/\s+/g, ' ').trim()).slice(0, 16).join('');
   }
@@ -597,6 +622,7 @@
     formatReads,
     getCategories,
     getTags,
+    isPublicVisibility,
     localImageId,
     localImageIds,
     pad2,
@@ -607,6 +633,10 @@
     remoteImageTool,
     sanitizeHtml,
     stripMarkdown,
-    summarize
+    summarize,
+    normalizeVisibility,
+    resolveVisibility,
+    VISIBILITY,
+    visibilityLabel
   };
 })();
