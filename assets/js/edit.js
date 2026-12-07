@@ -101,8 +101,9 @@
   let articleId = Util.queryParam('id') || null;
   let currentArticle = null;
   let isLeaving = false;
-  let draftKey = draftKeyFor(articleId);
+  let draftKey = articleId ? draftKeyFor(articleId) : '';
   let publishing = false;
+  let savingDraft = false;
   let selectedTags = [];
   let tagMenuOpen = false;
   let selectedCategory = '';
@@ -123,7 +124,7 @@
   let importApplied = false;
 
   function draftKeyFor(id) {
-    return id ? `${DRAFT_PREFIX}.${id}` : `${DRAFT_PREFIX}.new`;
+    return id ? `${DRAFT_PREFIX}.${id}` : '';
   }
 
   /* ---------------- 基础工具 ---------------- */
@@ -1379,6 +1380,7 @@
   let autosaveTimer = 0;
 
   function readDraft() {
+    if (!draftKey) return null;
     try {
       return JSON.parse(localStorage.getItem(draftKey) || 'null');
     } catch (error) {
@@ -1400,25 +1402,110 @@
     };
   }
 
-  function saveDraft(notify = false) {
-    if (!dirty && !notify) return;
+  function saveLocalDraft() {
+    if (!articleId || !draftKey || !dirty) return;
     try {
       localStorage.setItem(draftKey, JSON.stringify(collectDraft()));
       dirty = false;
-      if (notify) toast(articleId ? '草稿已保存到本地' : '草稿已保存，下次写文章可以继续');
-    } catch (err) {
-      if (notify) toast('保存失败：浏览器禁用了本地存储');
+    } catch (error) {
+      // 自动恢复副本写入失败时，不影响正文和其他数据库操作。
     }
   }
 
   function scheduleAutosave() {
     clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => saveDraft(false), 1000);
+    autosaveTimer = setTimeout(saveLocalDraft, 1000);
   }
 
   function markDirty() {
     dirty = true;
     scheduleAutosave();
+  }
+
+  /** 把草稿保存成数据库里的独立文章记录，可在列表继续编辑。 */
+  async function saveDraft(notify = true) {
+    if (savingDraft) return false;
+
+    const title = titleInput.value.trim();
+    const body = editorValue();
+    if (!title && !body.trim()) {
+      if (notify) toast('先写点标题或正文，再保存草稿');
+      return false;
+    }
+
+    const wasNew = !articleId;
+    const wasDraft = currentArticle?.isDraft === true;
+    const previousDraftKey = draftKey;
+    const payload = {
+      title: title || '【无标题】',
+      body,
+      cat: selectedCategory,
+      visibility: selectedVisibility,
+      visibilityTouched,
+      tags: selectedTags.slice(),
+      summary: summaryInput.value.trim() || Util.summarize(body),
+      isDraft: wasNew || wasDraft
+    };
+
+    savingDraft = true;
+    const saveButton = $('#draftBtn');
+    if (saveButton) saveButton.disabled = true;
+    clearTimeout(autosaveTimer);
+
+    try {
+      const saved = wasNew
+        ? await window.BlogDB.create(payload)
+        : await window.BlogDB.update(articleId, payload);
+
+      articleId = saved.id;
+      currentArticle = saved;
+      draftKey = draftKeyFor(saved.id);
+      if (previousDraftKey && previousDraftKey !== draftKey) localStorage.removeItem(previousDraftKey);
+      localStorage.removeItem(draftKey);
+      dirty = false;
+
+      history.replaceState(null, '', `edit.html?id=${encodeURIComponent(saved.id)}`);
+      document.title = `编辑：${saved.title} · 字间`;
+      setPublishLabel('发布文章');
+      syncPublishConfirmLabel();
+
+      if (notify) toast(wasDraft ? '草稿已保存' : (wasNew ? '草稿已保存到文章列表' : '修改已保存'));
+      return true;
+    } catch (error) {
+      if (notify) toast(error.message || '保存草稿失败，请重试');
+      return false;
+    } finally {
+      savingDraft = false;
+      if (saveButton) saveButton.disabled = false;
+    }
+  }
+
+  /** 旧版只能保留一份的“新建草稿”，升级后移到文章列表，避免内容丢失。 */
+  async function migrateLegacyNewDraft() {
+    const legacyKey = `${DRAFT_PREFIX}.new`;
+    let draft = null;
+    try {
+      draft = JSON.parse(localStorage.getItem(legacyKey) || 'null');
+    } catch (error) {
+      return false;
+    }
+    if (!draft) return false;
+
+    const hasContent = Boolean(String(draft.title || '').trim() || String(draft.body || '').trim());
+    if (hasContent) {
+      await window.BlogDB.create({
+        title: draft.title || '',
+        body: draft.body || '',
+        cat: draft.cat,
+        visibility: draft.visibility,
+        visibilityTouched: Boolean(draft.visibilityTouched),
+        tags: draft.tags || [],
+        summary: draft.summary || '',
+        isDraft: true
+      });
+    }
+    localStorage.removeItem(legacyKey);
+    return hasContent;
   }
 
   function applyDraft(draft) {
@@ -1713,7 +1800,7 @@
     if (currentArticle) {
       fillForm(currentArticle);
       document.title = `编辑：${currentArticle.title} · 字间`;
-      setPublishLabel('保存修改');
+      setPublishLabel(currentArticle.isDraft === true ? '发布文章' : '保存修改');
       if (backLink) {
         backLink.href = `detail.html?id=${encodeURIComponent(articleId)}`;
         backLink.querySelector('span').textContent = '返回文章';
@@ -1732,6 +1819,15 @@
         backLink.href = 'index.html';
         backLink.querySelector('span').textContent = '返回列表';
         backLink.title = '返回文章列表';
+      }
+    }
+
+    if (!articleId) {
+      try {
+        await window.BlogDB.ready();
+        if (await migrateLegacyNewDraft()) toast('旧草稿已移到文章列表');
+      } catch (error) {
+        // 迁移失败时保留旧数据，不阻止新建文章。
       }
     }
 
@@ -1774,7 +1870,8 @@
 
   function syncPublishConfirmLabel() {
     if (publishConfirmText) {
-      publishConfirmText.textContent = articleId ? '确认保存修改' : '确认发布';
+      const editingPublished = articleId && currentArticle && currentArticle.isDraft !== true;
+      publishConfirmText.textContent = editingPublished ? '确认保存修改' : '确认发布';
     }
   }
 
@@ -1828,7 +1925,8 @@
       visibility: selectedVisibility,
       visibilityTouched,
       tags: selectedTags.slice(),
-      summary: summaryInput.value.trim() || Util.summarize(editorValue())
+      summary: summaryInput.value.trim() || Util.summarize(editorValue()),
+      isDraft: false
     };
 
     publishing = true;
@@ -1840,20 +1938,22 @@
 
     try {
       const editing = Boolean(articleId);
+      const wasDraft = currentArticle?.isDraft === true;
       const saved = editing
         ? await window.BlogDB.update(articleId, payload)
         : await window.BlogDB.create(payload);
 
       localStorage.removeItem(draftKey);
       isLeaving = true;
-      const flag = editing ? 'updated' : 'published';
+      const flag = editing && !wasDraft ? 'updated' : 'published';
       window.location.href = `detail.html?id=${encodeURIComponent(saved.id)}&${flag}=1`;
     } catch (error) {
       publishing = false;
       publishBtn.disabled = false;
       if (publishConfirm) publishConfirm.disabled = false;
       syncPublishConfirmLabel();
-      setPublishLabel(articleId ? '保存修改' : '发布文章');
+      const editingPublished = articleId && currentArticle && currentArticle.isDraft !== true;
+      setPublishLabel(editingPublished ? '保存修改' : '发布文章');
       toast(error.message || '保存失败，请重试');
     }
   }
@@ -2141,7 +2241,7 @@
   });
 
   window.addEventListener('beforeunload', () => {
-    if (!isLeaving) saveDraft(false);
+    if (!isLeaving) saveLocalDraft();
   });
   window.addEventListener('resize', scheduleTocSync);
 

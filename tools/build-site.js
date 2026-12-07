@@ -151,7 +151,7 @@ function isPublicArticle(item) {
   return visibility === 'public' || (visibility === 'keep_private' && item.temporaryPublic === true);
 }
 const rawArticles = (backup.articles || []).filter((item) => (
-  item && item.title && isPublicArticle(item)
+  item && item.title && item.isDraft !== true && isPublicArticle(item)
 ));
 const rawImages = backup.images || [];
 

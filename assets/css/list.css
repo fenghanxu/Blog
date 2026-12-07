@@ -248,6 +248,7 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .visibility-badge.is-private{border-color:#e6e1ef;background:#f5f3f8;color:#7b718c}
 .visibility-badge.is-keep-private{border-color:#d6e6fb;background:#f1f7ff;color:#3b6fa8}
 .visibility-badge.is-temporary-public{border-color:#f3ddb5;background:#fff8e8;color:#9a6515}
+.visibility-badge.is-draft{border-color:#eadfc9;background:#fbf7ee;color:#8a6a31}
 .row-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:10px;min-width:0}
 .row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .edit-link{

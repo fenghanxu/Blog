@@ -101,6 +101,7 @@
     const temporaryPublic = visibility === 'keep_private'
       ? (input.temporaryPublic ?? existing?.temporaryPublic) === true
       : false;
+    const isDraft = (input.isDraft === undefined ? existing?.isDraft : input.isDraft) === true;
 
     return {
       id: existing?.id || input.id || Util.createId(),
@@ -121,6 +122,8 @@
       // 可见范围：只有公开或“保持私密 + 暂时公开”会进入只读站点；新文章默认私密。
       visibility,
       temporaryPublic,
+      // 草稿是独立文章记录，只在后台列表出现，不进入只读站点，也不计入四种可见范围。
+      isDraft,
       likes: Math.max(0, Number(input.likes ?? existing?.likes ?? 0) || 0),
       pinnedAt,
       unpinnedAt
@@ -157,7 +160,8 @@
     // 新文章默认私密；只有编辑器明确标记为用户手动选择“公开”时才保留公开。
     const record = normalize({
       ...input,
-      visibility: input.visibilityTouched === true ? input.visibility : 'private'
+      visibility: input.visibilityTouched === true ? input.visibility : 'private',
+      isDraft: input.isDraft === true
     });
     const tx = db.transaction(STORE, 'readwrite');
     await requestResult(tx.objectStore(STORE).add(record));
@@ -197,6 +201,7 @@
     let changed = 0;
 
     rows.forEach((row) => {
+      if (row.isDraft === true) return;
       if (Util.normalizeVisibility(row.visibility) !== 'keep_private') return;
       if ((row.temporaryPublic === true) === nextValue) return;
       store.put({ ...row, visibility: 'keep_private', temporaryPublic: nextValue });

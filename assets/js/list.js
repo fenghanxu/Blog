@@ -305,14 +305,18 @@
     const editUrl = `edit.html?id=${encodeURIComponent(item.id)}`;
     const pinned = Boolean(item.pinnedAt);
     const pinText = pinned ? '取消置顶' : '置顶';
+    const isDraft = item.isDraft === true;
     const visibility = Util.resolveVisibility(item.visibility, item.temporaryPublic === true);
     const visibilityMeta = Util.VISIBILITY[visibility] || Util.VISIBILITY.private;
+    const statusBadge = isDraft
+      ? '<span class="visibility-badge is-draft" title="草稿不会进入只读站点，也不计入四种可见范围">草稿</span>'
+      : `<span class="visibility-badge is-${visibilityMeta.tone}" title="${visibilityMeta.hint}">${visibilityMeta.label}</span>`;
 
     return `
-      <article class="row${pinned ? ' is-pinned' : ''}" data-id="${Util.escapeHtml(item.id)}">
+      <article class="row${pinned ? ' is-pinned' : ''}${isDraft ? ' is-draft' : ''}" data-id="${Util.escapeHtml(item.id)}">
         <span class="row-cat"><span class="category-badge">${Util.escapeHtml(Util.categoryLabel(item.cat))}</span></span>
         <a class="row-main" href="${detailUrl}" target="_blank" rel="noopener" aria-label="在新标签页阅读：${Util.escapeHtml(item.title)}">
-          <h2 class="title">${Util.escapeHtml(item.title)}<span class="visibility-badge is-${visibilityMeta.tone}" title="${visibilityMeta.hint}">${visibilityMeta.label}</span></h2>
+          <h2 class="title">${Util.escapeHtml(item.title)}${statusBadge}</h2>
           <p class="summary">${Util.escapeHtml(item.summary || '暂无摘要')}</p>
           <div class="tags">${tags}</div>
         </a>
@@ -1205,6 +1209,7 @@
   function visibilityStats(rows = articles) {
     const stats = { public: 0, private: 0, keep: 0, temp: 0, keepRows: [] };
     rows.forEach((item) => {
+      if (item.isDraft === true) return;
       const visibility = Util.normalizeVisibility(item.visibility);
       if (visibility === 'public') {
         stats.public += 1;
@@ -1240,7 +1245,8 @@
       ? '正在切换…'
       : (stats.temp ? `全部恢复为保持私密（${stats.temp} 篇）` : '全部恢复为保持私密');
     visibilityListCount.textContent = `共 ${keepTotal} 篇`;
-    visibilityFootHint.textContent = `共 ${articles.length} 篇；只有“保持私密”会参与批量切换。`;
+    const publishedCount = articles.filter((item) => item.isDraft !== true).length;
+    visibilityFootHint.textContent = `共 ${publishedCount} 篇已发布文章；草稿不计入可见范围。`;
 
     if (!keepTotal) {
       visibilityList.innerHTML = '<p class="visibility-empty">还没有“保持私密”文章。编辑文章时选择“保持私密”即可加入这里。</p>';
