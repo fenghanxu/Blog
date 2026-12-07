@@ -1868,6 +1868,7 @@
     if (change.origin === 'setValue') return;
     renderMarkdown();
     markDirty();
+    if (findState.open) scheduleFindRefresh(false, false);
   });
   mdEditor.on('cursorActivity', updateStats);
   mdEditor.on('change', updateStats);
@@ -2127,6 +2128,311 @@
     if (!isLeaving) saveDraft(false);
   });
   window.addEventListener('resize', scheduleTocSync);
+
+  /* ---------------- 全文搜索（⌘/Ctrl + F） ---------------- */
+  const findBarEl = $('#findBar');
+  const findInputEl = $('#findInput');
+  const findCountEl = $('#findCount');
+  const findPrevEl = $('#findPrev');
+  const findNextEl = $('#findNext');
+  const findCloseEl = $('#findClose');
+  const findCaseEl = $('#findCase');
+  const findRegexEl = $('#findRegex');
+
+  const findState = {
+    open: false,
+    query: '',
+    matches: [],
+    index: -1,
+    anchor: 0,
+    caseSensitive: false,
+    regex: false,
+    error: '',
+    dirty: false,
+    sourceMarks: [],
+    restoreFocus: null
+  };
+  let findTimer = 0;
+
+  function escapeFindText(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function buildFindPattern() {
+    findState.error = '';
+    if (!findState.query) return null;
+    const source = findState.regex ? findState.query : escapeFindText(findState.query);
+    try {
+      return new RegExp(source, findState.caseSensitive ? 'g' : 'gi');
+    } catch (error) {
+      findState.error = '正则表达式无效';
+      return null;
+    }
+  }
+
+  function collectSourceFindMatches(pattern) {
+    const matches = [];
+    if (!pattern) return matches;
+    const text = editorValue();
+    let match;
+    while ((match = pattern.exec(text)) && matches.length < 3000) {
+      if (!match[0]) { pattern.lastIndex += 1; continue; }
+      matches.push({ from: match.index, to: match.index + match[0].length });
+    }
+    return matches;
+  }
+
+  function collectPreviewFindMatches(pattern) {
+    const matches = [];
+    if (!pattern || !preview) return matches;
+    const walker = document.createTreeWalker(preview, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const parent = node.parentElement;
+        if (!parent) return NodeFilter.FILTER_REJECT;
+        const tag = parent.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const source = pattern.source;
+    const flags = pattern.flags;
+    let node;
+    while ((node = walker.nextNode()) && matches.length < 3000) {
+      const text = node.nodeValue;
+      const re = new RegExp(source, flags);
+      let match;
+      while ((match = re.exec(text))) {
+        if (!match[0]) { re.lastIndex += 1; continue; }
+        matches.push({ node, start: match.index, end: match.index + match[0].length });
+        if (matches.length >= 3000) break;
+      }
+    }
+    return matches;
+  }
+
+  function clearPreviewFindMarks() {
+    if (!preview) return;
+    $$('mark.find-hit', preview).forEach((mark) => {
+      const parent = mark.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(mark.textContent), mark);
+      parent.normalize();
+    });
+  }
+
+  function paintPreviewFindMarks(pattern, reveal = true) {
+    clearPreviewFindMarks();
+    if (!pattern || !findState.matches.length || !preview) return;
+    const found = collectPreviewFindMatches(pattern);
+    if (!found.length) return;
+
+    const groups = new Map();
+    found.forEach((item) => {
+      const list = groups.get(item.node);
+      if (list) list.push(item);
+      else groups.set(item.node, [item]);
+    });
+
+    groups.forEach((list, node) => {
+      const text = node.nodeValue || '';
+      const parent = node.parentNode;
+      if (!parent) return;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      list.forEach((item) => {
+        if (item.start < last || item.end > text.length) return;
+        if (item.start > last) frag.appendChild(document.createTextNode(text.slice(last, item.start)));
+        const mark = document.createElement('mark');
+        mark.className = 'find-hit';
+        mark.textContent = text.slice(item.start, item.end);
+        frag.appendChild(mark);
+        last = item.end;
+      });
+      if (!last) return;
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      parent.replaceChild(frag, node);
+    });
+
+    const marks = $$('mark.find-hit', preview);
+    if (!marks.length) return;
+    const total = findState.matches.length;
+    const ratio = total > 1 ? findState.index / (total - 1) : 0;
+    const pos = Math.min(marks.length - 1, Math.max(0, Math.round(ratio * (marks.length - 1))));
+    const active = marks[pos];
+    active.classList.add('is-current');
+    if (reveal) active.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
+
+  function clearSourceFindMarks() {
+    findState.sourceMarks.forEach((mark) => {
+      try { mark.clear(); } catch (error) { /* 编辑器已重建 */ }
+    });
+    findState.sourceMarks = [];
+  }
+
+  function paintSourceFindMarks() {
+    clearSourceFindMarks();
+    findState.matches.forEach((item, i) => {
+      try {
+        findState.sourceMarks.push(mdEditor.markText(mdEditor.posFromIndex(item.from), mdEditor.posFromIndex(item.to), {
+          className: i === findState.index ? 'cm-find-hit is-current' : 'cm-find-hit'
+        }));
+      } catch (error) { /* 越界时忽略 */ }
+    });
+  }
+
+  function updateFindCount() {
+    if (!findCountEl) return;
+    if (findState.error) {
+      findCountEl.textContent = findState.error;
+      findCountEl.classList.add('is-error');
+      findInputEl.classList.add('is-invalid');
+      findPrevEl.disabled = true;
+      findNextEl.disabled = true;
+      return;
+    }
+    findCountEl.classList.remove('is-error');
+    findInputEl.classList.remove('is-invalid');
+    const total = findState.matches.length;
+    findCountEl.textContent = total ? `${findState.index + 1} of ${total}` : '0 of 0';
+    findPrevEl.disabled = !total;
+    findNextEl.disabled = !total;
+  }
+
+  function pickFindIndex(anchor) {
+    const index = findState.matches.findIndex((item) => item.from >= anchor);
+    return index === -1 ? 0 : index;
+  }
+
+  function refreshFind(resetIndex = false, reveal = true) {
+    findState.query = findInputEl.value;
+    const pattern = buildFindPattern();
+    findState.matches = collectSourceFindMatches(pattern);
+    if (!findState.matches.length) findState.index = -1;
+    else if (resetIndex || findState.index < 0 || findState.index >= findState.matches.length) {
+      findState.index = resetIndex ? pickFindIndex(findState.anchor) : 0;
+    }
+    findState.dirty = false;
+    paintSourceFindMarks();
+    paintPreviewFindMarks(pattern, reveal);
+    updateFindCount();
+    if (reveal && findState.index >= 0) mdEditor.scrollIntoView(mdEditor.posFromIndex(findState.matches[findState.index].from), 80);
+  }
+
+  function scheduleFindRefresh(resetIndex = false, reveal = true) {
+    findState.dirty = true;
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => refreshFind(resetIndex, reveal), 120);
+  }
+
+  function stepFind(delta) {
+    const total = findState.matches.length;
+    if (!total) return;
+    findState.index = (findState.index + delta + total) % total;
+    paintSourceFindMarks();
+    paintPreviewFindMarks(buildFindPattern());
+    updateFindCount();
+    mdEditor.scrollIntoView(mdEditor.posFromIndex(findState.matches[findState.index].from), 80);
+  }
+
+  function openFind() {
+    if (!findBarEl) return;
+    if (!findState.open) {
+      findState.open = true;
+      findState.restoreFocus = document.activeElement;
+      findState.anchor = mdEditor.indexFromPos(mdEditor.getCursor('from'));
+      findBarEl.hidden = false;
+      if (!findInputEl.value) {
+        const selected = mdEditor.getSelection().replace(/\s+/g, ' ').trim();
+        if (selected && selected.length <= 60) findInputEl.value = selected;
+      }
+    }
+    findInputEl.focus();
+    findInputEl.select();
+    if (findInputEl.value) refreshFind(true);
+    else {
+      findState.matches = [];
+      findState.index = -1;
+      clearPreviewFindMarks();
+      updateFindCount();
+    }
+  }
+
+  function closeFind() {
+    if (!findState.open) return;
+    findState.open = false;
+    findBarEl.hidden = true;
+    clearTimeout(findTimer);
+    clearSourceFindMarks();
+    clearPreviewFindMarks();
+    findState.matches = [];
+    findState.index = -1;
+    findState.dirty = false;
+    const target = findState.restoreFocus;
+    findState.restoreFocus = null;
+    if (!target) return;
+    if (target.closest && target.closest('.source-codemirror')) mdEditor.focus();
+    else if (target !== document.body && document.contains(target) && typeof target.focus === 'function') target.focus({ preventScroll: true });
+  }
+
+  if (findBarEl) {
+    findInputEl.addEventListener('input', () => {
+      if (!findState.open) return;
+      scheduleFindRefresh(true);
+    });
+
+    findInputEl.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        clearTimeout(findTimer);
+        if (findState.dirty || !findState.matches.length) refreshFind(true);
+        else stepFind(event.shiftKey ? -1 : 1);
+      } else if (event.key === 'F3') {
+        event.preventDefault();
+        stepFind(event.shiftKey ? -1 : 1);
+      }
+    });
+
+    findPrevEl.addEventListener('click', () => {
+      stepFind(-1);
+      findInputEl.focus({ preventScroll: true });
+    });
+    findNextEl.addEventListener('click', () => {
+      stepFind(1);
+      findInputEl.focus({ preventScroll: true });
+    });
+    findCloseEl.addEventListener('click', closeFind);
+
+    findCaseEl.addEventListener('click', () => {
+      findState.caseSensitive = !findState.caseSensitive;
+      findCaseEl.setAttribute('aria-pressed', String(findState.caseSensitive));
+      refreshFind(true);
+      findInputEl.focus({ preventScroll: true });
+    });
+    findRegexEl.addEventListener('click', () => {
+      findState.regex = !findState.regex;
+      findRegexEl.setAttribute('aria-pressed', String(findState.regex));
+      refreshFind(true);
+      findInputEl.focus({ preventScroll: true });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod || event.altKey || event.key.toLowerCase() !== 'f') return;
+      if (event.target.closest?.('.publish-dialog, .import-dialog, .video-dialog')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openFind();
+    }, true);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !findState.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeFind();
+    }, true);
+  }
 
   /* ---------------- 初始化 ---------------- */
   (async () => {

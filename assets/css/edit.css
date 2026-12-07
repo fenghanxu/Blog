@@ -296,6 +296,68 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   background:var(--purple);box-shadow:0 0 0 2px #fff;
 }
 
+/* 全文搜索（⌘/Ctrl + F） */
+.find-bar{
+  position:absolute;top:58px;right:20px;z-index:40;
+  width:336px;max-width:calc(100% - 40px);
+  padding:9px;
+  border:1px solid rgba(228,217,246,.95);border-radius:16px;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 20px 46px rgba(70,42,140,.18),0 6px 14px rgba(70,42,140,.08);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  animation:find-in .16s ease-out;
+}
+@keyframes find-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.find-input-row{position:relative;display:flex;align-items:center}
+.find-input{
+  flex:1;min-width:0;height:36px;padding:0 34px 0 12px;
+  border:1px solid #e2d8f5;border-radius:10px;background:#fbfaff;
+  color:var(--ink);font:13px var(--ui-font);outline:none;
+  transition:border-color .15s,box-shadow .15s,background .15s;
+}
+.find-input::placeholder{color:#b0a7c2}
+.find-input:focus{background:#fff;border-color:#b79bf0;box-shadow:0 0 0 3px rgba(139,92,246,.14)}
+.find-input.is-invalid{border-color:#e6a9bf;box-shadow:0 0 0 3px rgba(217,84,138,.12)}
+.find-close{
+  position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:23px;height:23px;
+  border:0;border-radius:7px;background:transparent;color:#a49bb6;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.find-close:hover{background:#f3ecff;color:var(--purple-strong)}
+.find-close .icon{width:13px;height:13px;stroke-width:1.8}
+.find-foot{display:flex;align-items:center;gap:8px;margin-top:7px;padding:0 2px}
+.find-toggles{display:flex;gap:2px;flex:none}
+.find-toggle{
+  min-width:27px;height:25px;padding:0 5px;
+  border:1px solid transparent;border-radius:7px;background:transparent;
+  color:#a097b3;font-size:12px;font-weight:600;line-height:1;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.find-toggle:hover{background:#f5f0ff;color:var(--purple-strong)}
+.find-toggle[aria-pressed="true"]{background:#efe6ff;border-color:#dcccf8;color:var(--purple-deep)}
+.find-count{margin-left:auto;color:#a49bb6;font:11px/1 var(--mono);white-space:nowrap;letter-spacing:.2px}
+.find-count.is-error{color:var(--rose);font-family:var(--ui-font);font-size:11.5px}
+.find-nav{display:flex;align-items:center;gap:1px;flex:none}
+.find-nav-btn{
+  display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 6px;
+  border:1px solid transparent;border-radius:7px;background:transparent;
+  color:#6f6486;font-size:12px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.find-nav-btn .icon{width:12px;height:12px;color:#9b8bc0;stroke-width:1.8}
+.find-nav-btn:hover{background:#f5f0ff;border-color:#efe6fd;color:var(--purple-strong)}
+.find-nav-btn:hover .icon{color:var(--purple-strong)}
+.find-nav-btn:disabled{color:#c5bdd2;cursor:default;background:transparent;border-color:transparent}
+.find-nav-btn:disabled .icon{color:#cbc4d8}
+
+/* 搜索结果高亮 */
+.cm-find-hit{background:rgba(167,139,250,.22);border-radius:3px;box-shadow:inset 0 -1px 0 rgba(139,92,246,.35)}
+.cm-find-hit.is-current{background:#d9c6ff;box-shadow:inset 0 0 0 1px #8b5cf6}
+.find-hit{padding:0 1px;border-radius:3px;background:rgba(167,139,250,.28);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.find-hit.is-current{background:#c9a9ff;box-shadow:0 0 0 2px rgba(139,92,246,.35)}
+
 /* 编辑 / 预览内嵌面板 */
 .panes{
   flex:1;min-height:0;display:grid;
@@ -798,6 +860,7 @@ body.is-dialog-open{overflow:hidden}
   .editor-image-info{padding:7px 9px 8px}
   .editor-image-host{display:none}
   .panes{margin:0 10px 10px}
+  .find-bar{top:6px;right:10px;left:10px;width:auto;max-width:none}
   .publish-fields{grid-template-columns:1fr}
   .publish-dialog{padding:12px}
   .publish-dialog-card{padding:20px 18px 16px;border-radius:16px}

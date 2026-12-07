@@ -21,7 +21,10 @@
   const rangeEl = $('#rangeInfo');
   const totalEl = $('#totalCount');
   const titleEl = $('#listTitle');
-  const sortSelect = $('#sortSelect');
+  const sortFilter = $('#sortFilter');
+  const sortFilterBtn = $('#sortFilterBtn');
+  const sortValue = $('#sortValue');
+  const sortMenu = $('#sortMenu');
   const searchInput = $('#searchInput');
   const categoryFilter = $('#categoryFilter');
   const categoryFilterBtn = $('#categoryFilterBtn');
@@ -118,6 +121,37 @@
     }, { all: articles.length });
   }
 
+  function renderSort() {
+    sortMenu.innerHTML = Object.entries(SORT_LABEL).map(([value, label]) => `
+      <button class="category-menu-item${state.sort === value ? ' is-active' : ''}" type="button" role="menuitemradio" aria-checked="${state.sort === value}" data-sort="${value}">
+        <span>${label}</span>
+      </button>`).join('');
+    sortValue.textContent = SORT_LABEL[state.sort];
+  }
+
+  function openSortMenu() {
+    closeCategoryMenu();
+    closeTagMenu();
+    renderSort();
+    sortMenu.hidden = false;
+    sortFilterBtn.setAttribute('aria-expanded', 'true');
+    sortMenu.querySelector('.category-menu-item.is-active')?.focus();
+  }
+
+  function closeSortMenu() {
+    sortMenu.hidden = true;
+    sortFilterBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function selectSort(sort) {
+    state.sort = sort;
+    state.page = 1;
+    closeSortMenu();
+    renderSort();
+    render();
+    sortFilterBtn.focus();
+  }
+
   function renderCategories() {
     const map = counts();
     const categories = Util.getCategories();
@@ -141,6 +175,8 @@
   }
 
   function openCategoryMenu() {
+    closeSortMenu();
+    closeTagMenu();
     renderCategories();
     categoryMenu.hidden = false;
     categoryFilterBtn.setAttribute('aria-expanded', 'true');
@@ -189,6 +225,8 @@
   }
 
   function openTagMenu() {
+    closeSortMenu();
+    closeCategoryMenu();
     renderTags();
     tagMenu.hidden = false;
     tagFilterBtn.setAttribute('aria-expanded', 'true');
@@ -885,7 +923,7 @@
       toast(`导入完成${fileText}：${imported} 篇文章、${images} 张图片${skippedText}`);
       if (imported) {
         state.sort = 'latest';
-        sortSelect.value = 'latest';
+        renderSort();
         state.page = 1;
       }
       closeBackup();
@@ -1511,10 +1549,28 @@
   });
   updateCategoryAddState();
 
-  sortSelect.addEventListener('change', () => {
-    state.sort = sortSelect.value;
-    state.page = 1;
-    render();
+  sortFilterBtn.addEventListener('click', () => {
+    if (sortMenu.hidden) openSortMenu();
+    else closeSortMenu();
+  });
+  sortMenu.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-sort]');
+    if (item) selectSort(item.dataset.sort);
+  });
+  sortMenu.addEventListener('keydown', (event) => {
+    const items = [...sortMenu.querySelectorAll('button')];
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      items[(index + step + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1]?.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!sortFilter.contains(event.target)) closeSortMenu();
   });
 
   searchInput.addEventListener('input', () => {
@@ -1647,6 +1703,9 @@
     } else if (!tagMenu.hidden) {
       closeTagMenu();
       tagFilterBtn.focus();
+    } else if (!sortMenu.hidden) {
+      closeSortMenu();
+      sortFilterBtn.focus();
     } else if (!tagModal.hidden) closeTagModal();
     else if (!categoryModal.hidden) closeCategoryModal();
     else if (!imageDeleteModal.hidden) closeImageDeleteConfirm();
@@ -1673,6 +1732,7 @@
   if (params.get('deleted') === '1') toast('文章已删除');
   if (params.get('saved') === '1') toast('文章已保存');
 
+  renderSort();
   renderCategories();
   renderTags();
   loadArticles();

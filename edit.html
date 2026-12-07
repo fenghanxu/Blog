@@ -8,7 +8,7 @@
 <script src="assets/vendor/marked.min.js"></script>
 <script src="assets/vendor/purify.min.js"></script>
 <link rel="stylesheet" href="assets/vendor/codemirror.min.css">
-<link rel="stylesheet" href="assets/css/edit.css?v=20261201c">
+<link rel="stylesheet" href="assets/css/edit.css?v=20261204a">
 </head>
 <body>
 
@@ -36,6 +36,9 @@
   <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.4 8.2 3 3 6.2-6.4"/></symbol>
   <symbol id="i-import" viewBox="0 0 16 16"><path d="M8 2.5v7.2M5.2 7.2 8 10l2.8-2.8"/><path d="M2.8 10.2v2.3c0 .6.4 1 1 1h8.4c.6 0 1-.4 1-1v-2.3"/></symbol>
   <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 2.2 12.6 3.8v3.6c0 2.7-1.8 4.8-4.6 6-2.8-1.2-4.6-3.3-4.6-6V3.8Z"/><path d="m5.8 7.8 1.4 1.4 3-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="m4.2 4.2 7.6 7.6M11.8 4.2l-7.6 7.6"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 16 16"><path d="M8 12.6V4M4.5 7.5 8 4l3.5 3.5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 16 16"><path d="M8 3.4V12M4.5 8.5 8 12l3.5-3.5"/></symbol>
 </svg>
 
 <header class="topbar">
@@ -84,6 +87,24 @@
         <button class="tool tool-icon has-dot" type="button" data-cmd="save" title="保存草稿"><svg class="icon"><use href="#i-draft"/></svg></button>
         <button class="tool is-disabled" type="button" data-cmd="history" title="历史版本（暂未开放）"><svg class="icon"><use href="#i-history"/></svg>历史版本</button>
         <button class="tool has-caret" type="button" data-menu="menu-more">更多操作<svg class="icon caret"><use href="#i-caret"/></svg></button>
+      </div>
+    </div>
+
+    <div class="find-bar" id="findBar" role="search" aria-label="全文搜索" hidden>
+      <div class="find-input-row">
+        <input id="findInput" class="find-input" type="text" autocomplete="off" spellcheck="false" placeholder="搜索全文" aria-label="搜索全文">
+        <button class="find-close" id="findClose" type="button" title="关闭 (Esc)" aria-label="关闭搜索"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="find-foot">
+        <div class="find-toggles">
+          <button class="find-toggle" id="findCase" type="button" title="区分大小写" aria-pressed="false">Aa</button>
+          <button class="find-toggle" id="findRegex" type="button" title="正则表达式" aria-pressed="false">.*</button>
+        </div>
+        <span class="find-count" id="findCount" role="status" aria-live="polite">0 of 0</span>
+        <div class="find-nav">
+          <button class="find-nav-btn" id="findPrev" type="button" title="上一个 (Shift+Enter)"><svg class="icon"><use href="#i-arrow-up"/></svg><span>上一个</span></button>
+          <button class="find-nav-btn" id="findNext" type="button" title="下一个 (Enter)"><svg class="icon"><use href="#i-arrow-down"/></svg><span>下一个</span></button>
+        </div>
       </div>
     </div>
 
@@ -364,6 +385,6 @@
 <script src="assets/js/importer.js"></script>
 <script src="assets/js/watermark.js"></script>
 <script src="assets/vendor/codemirror.min.js"></script>
-<script src="assets/js/edit.js?v=20261202a"></script>
+<script src="assets/js/edit.js?v=20261204a"></script>
 </body>
 </html>

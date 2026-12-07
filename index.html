@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全部文章 · 字间</title>
-<link rel="stylesheet" href="assets/css/list.css?v=20261202a">
+<link rel="stylesheet" href="assets/css/list.css?v=20261205a">
 </head>
 <body>
 
@@ -61,15 +61,14 @@
       <svg class="icon"><use href="#i-archive"/></svg><span>备份</span>
     </button>
 
-    <label class="sort">
-      <span class="sort-label">排序：</span>
-      <select id="sortSelect" aria-label="排序方式">
-        <option value="latest">最新发布</option>
-        <option value="reads">最多阅读</option>
-        <option value="likes">最多点赞</option>
-      </select>
-      <svg class="icon caret"><use href="#i-caret"/></svg>
-    </label>
+    <div class="sort" id="sortFilter">
+      <button class="sort-trigger" id="sortFilterBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu">
+        <span class="sort-label">排序：</span>
+        <span class="sort-value" id="sortValue">最新发布</span>
+        <svg class="icon caret"><use href="#i-caret"/></svg>
+      </button>
+      <div class="category-menu sort-menu" id="sortMenu" role="menu" aria-label="选择排序方式" hidden></div>
+    </div>
 
     <label class="search">
       <svg class="icon"><use href="#i-search"/></svg>
@@ -388,6 +387,6 @@
 <script src="assets/js/seed.js"></script>
 <script src="assets/js/db.js?v=20261202a"></script>
 <script src="assets/js/backup.js"></script>
-<script src="assets/js/list.js?v=20261202a"></script>
+<script src="assets/js/list.js?v=20261205a"></script>
 </body>
 </html>
