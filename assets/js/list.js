@@ -263,9 +263,7 @@
   }
 
   function searchText(item) {
-    return [item.title, item.summary, (item.tags || []).join(' '), Util.stripMarkdown(item.body)]
-      .join(' ')
-      .toLowerCase();
+    return String(item.title || '').toLowerCase();
   }
 
   function pinTime(item) {

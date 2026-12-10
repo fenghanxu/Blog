@@ -63,7 +63,7 @@
       if (state.cat !== 'all' && item.cat !== state.cat) return false;
       if (state.tag && !(item.tags || []).includes(state.tag)) return false;
       if (q) {
-        const haystack = [item.title, item.summary, item.catLabel, (item.tags || []).join(' ')].join(' ').toLowerCase();
+        const haystack = String(item.title || '').toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
