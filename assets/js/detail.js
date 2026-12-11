@@ -41,12 +41,17 @@
         const isString = typeof token === 'string';
         const code = isString ? token : token?.text || '';
         const rawLang = isString ? info : token?.lang;
-        const lang = String(rawLang || 'text').replace(/[^a-z0-9+#.-]/gi, '') || 'text';
-        return `<div class="code"><div class="code-head"><span>${Util.escapeHtml(lang)}</span>`
+        const label = String(rawLang || 'text').replace(/[^a-z0-9+#.-]/gi, '') || 'text';
+        const lang = window.CodeHighlight ? window.CodeHighlight.normalizeLang(label) : 'text';
+        const body = window.CodeHighlight
+          ? window.CodeHighlight.highlight(code, label)
+          : Util.escapeHtml(code);
+        return `<div class="code"><div class="code-head"><span>${Util.escapeHtml(label)}</span>`
           + '<button class="code-copy" type="button">复制代码</button></div>'
-          + `<pre><code>${Util.escapeHtml(code)}</code></pre></div>`;
+          + `<pre><code class="hljs language-${Util.escapeHtml(lang)}">${body}</code></pre></div>`;
       };
-      window.marked.setOptions({ gfm: true, breaks: false, renderer });
+      // 和编辑器预览保持一致：单个换行也渲染成 <br>，避免发布后行与行被挤成一行。
+      window.marked.setOptions({ gfm: true, breaks: true, renderer });
       html = window.marked.parse(raw);
     } else {
       html = `<pre>${Util.escapeHtml(raw)}</pre>`;

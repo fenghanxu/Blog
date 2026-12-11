@@ -75,11 +75,13 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   word-break:break-word;
 }
 .content>*:first-child{margin-top:26px}
-.content h1,.content h2,.content h3,.content h4{color:#2c2440;line-height:1.5;font-weight:600;font-family:var(--article-font);scroll-margin-top:24px}
+.content h1,.content h2,.content h3,.content h4,.content h5,.content h6{color:#2c2440;line-height:1.5;font-weight:600;font-family:var(--article-font);scroll-margin-top:24px}
 .content h1{font-size:26px;margin:34px 0 14px}
 .content h2{font-size:21px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .content h3{font-size:17.5px;margin:26px 0 9px}
 .content h4{font-size:16px;margin:20px 0 8px}
+.content h5{font-size:14.5px;margin:18px 0 8px}
+.content h6{font-size:13.5px;margin:16px 0 8px;color:#6f6684}
 .content p{margin:12px 0}
 .content a{color:var(--purple-strong);text-decoration:none;border-bottom:1px solid rgba(124,58,237,.25)}
 .content a:hover{border-bottom-color:var(--purple-strong)}

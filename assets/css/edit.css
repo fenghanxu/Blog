@@ -417,6 +417,25 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 .source-codemirror .CodeMirror-focused .CodeMirror-selected{background:#e5d7ff!important}
 .source-codemirror pre.CodeMirror-line,
 .source-codemirror pre.CodeMirror-line-like{font:13.5px/1.95 var(--mono)}
+/* 源码标题层级：跟随 # 的数量放大，样式接近 CSDN 的编辑区 */
+.source-codemirror .cm-md-h1,
+.source-codemirror .cm-md-h2,
+.source-codemirror .cm-md-h3,
+.source-codemirror .cm-md-h4,
+.source-codemirror .cm-md-h5,
+.source-codemirror .cm-md-h6{color:#2c2440;font-weight:700;letter-spacing:.2px}
+.source-codemirror .cm-md-h1{font-size:22px;line-height:1.5}
+.source-codemirror .cm-md-h2{font-size:18.5px;line-height:1.55}
+.source-codemirror .cm-md-h3{font-size:16px;line-height:1.6}
+.source-codemirror .cm-md-h4{font-size:14.5px;line-height:1.65}
+.source-codemirror .cm-md-h5,
+.source-codemirror .cm-md-h6{font-size:13.5px;font-weight:600;color:#4a4260}
+.source-codemirror .cm-md-h1-marker,
+.source-codemirror .cm-md-h2-marker,
+.source-codemirror .cm-md-h3-marker,
+.source-codemirror .cm-md-h4-marker,
+.source-codemirror .cm-md-h5-marker,
+.source-codemirror .cm-md-h6-marker{color:#c5bbd8;font-weight:600}
 .source-codemirror .CodeMirror-vscrollbar::-webkit-scrollbar{width:10px}
 .source-codemirror .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
 .source-codemirror .CodeMirror-hscrollbar::-webkit-scrollbar-thumb{
@@ -485,11 +504,13 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   word-break:break-word;
 }
 .markdown-body>*:first-child{margin-top:0}
-.markdown-body h1,.markdown-body h2,.markdown-body h3,.markdown-body h4{color:#2c2440;line-height:1.5;font-weight:600}
+.markdown-body h1,.markdown-body h2,.markdown-body h3,.markdown-body h4,.markdown-body h5,.markdown-body h6{color:#2c2440;line-height:1.5;font-weight:600}
 .markdown-body h1{font-size:24px;margin:26px 0 12px}
 .markdown-body h2{font-size:19px;margin:26px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
 .markdown-body h3{font-size:16px;margin:20px 0 8px}
 .markdown-body h4{font-size:14.5px;margin:16px 0 6px}
+.markdown-body h5{font-size:13.5px;margin:14px 0 6px}
+.markdown-body h6{font-size:12.5px;margin:12px 0 6px;color:#6f6684}
 .markdown-body p{margin:10px 0}
 .markdown-body a{color:var(--purple-strong);text-decoration:none;border-bottom:1px solid rgba(124,58,237,.25)}
 .markdown-body a:hover{border-bottom-color:var(--purple-strong)}
@@ -613,9 +634,10 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
 }
 .toc-list a:hover{background:var(--purple-tint);color:var(--purple-strong)}
 .toc-list a.is-current{background:#f1eafe;border-left-color:var(--purple);color:var(--purple-deep)}
-.toc-list a.lv-1{font-weight:600}
-.toc-list a.lv-2{padding-left:20px}
-.toc-list a.lv-3{padding-left:32px;color:#8a81a0}
+.toc-list a.lv-1{font-size:15px;font-weight:650;color:#332a4b}
+.toc-list a.lv-2{font-size:13.5px;font-weight:600;padding-left:20px}
+.toc-list a.lv-3{font-size:12.5px;padding-left:32px;color:#8a81a0}
+.toc-list a.lv-4{font-size:12px;padding-left:42px;color:#9a90b0}
 
 /* ---------------- 下拉菜单 ---------------- */
 .menu{

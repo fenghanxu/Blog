@@ -1,0 +1,74 @@
+/* ============================================================
+   代码块语法高亮 · 仿 Xcode 浅色配色
+   - 只给 highlight.js 生成的 .hljs-* 片段上色，不动代码块结构
+   - 详情页、编辑页预览、静态展示站共用这一份
+   ============================================================ */
+
+.hljs{
+  color:#3b3352;
+  background:transparent;
+  font-variant-ligatures:none;
+}
+
+/* 关键字：func / let / if / return / guard —— Xcode 的品红 */
+.hljs-keyword,
+.hljs-literal,
+.hljs-doctag,
+.hljs-selector-tag,
+.hljs-template-tag{color:#ad3da4}
+
+/* 类型、类名、协议、标签 —— 墨绿 */
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-title.class,
+.hljs-class .hljs-title,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-class,
+.hljs-selector-id{color:#3f6e74}
+
+/* 函数名、方法名、标题 —— 深青 */
+.hljs-title,
+.hljs-title.function_,
+.hljs-function .hljs-title,
+.hljs-section{color:#326d74}
+
+/* 字符串、正则、字符转义 —— 砖红 */
+.hljs-string,
+.hljs-regexp,
+.hljs-char.escape_,
+.hljs-link{color:#c41a16}
+
+/* 数字 —— 钴蓝 */
+.hljs-number{color:#1c00cf}
+
+/* 注释 —— 石板灰蓝 */
+.hljs-comment,
+.hljs-quote{color:#5b6b7b}
+
+/* 属性、注解、属性名 —— 赭黄 */
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-selector-attr,
+.hljs-selector-pseudo{color:#836c28}
+
+/* 宏、预处理、@available 之类 —— 深棕 */
+.hljs-meta,
+.hljs-meta .hljs-keyword{color:#643820}
+
+/* 模板变量、插值 —— 紫罗兰，和站点主色呼应 */
+.hljs-template-variable,
+.hljs-subst{color:#6d3fc4}
+
+/* diff / 增删对比 */
+.hljs-addition{color:#0f7b4f;background:rgba(16,163,111,.08)}
+.hljs-deletion{color:#b4283a;background:rgba(214,64,86,.08)}
+
+.hljs-emphasis{font-style:italic}
+.hljs-strong{font-weight:600}
+
+/* 行内代码与代码块里的选区，跟站点紫色保持一致 */
+.hljs::selection,
+.hljs *::selection{background:#ece2ff}

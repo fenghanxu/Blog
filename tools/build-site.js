@@ -43,6 +43,95 @@ const PER_PAGE = Number(site.perPage) || 20;
 fs.rmSync(OUT, { recursive: true, force: true });
 
 const marked = require(path.join(ROOT, 'assets', 'vendor', 'marked.min.js'));
+// 和编辑器预览保持一致：单个换行也渲染成 <br>。
+marked.setOptions({ gfm: true, breaks: true });
+
+/* ---------------- 语法高亮 ---------------- */
+
+// 构建时就把代码染好色：静态站不需要再加载 highlight.js。
+const hljs = (() => {
+  try {
+    const instance = require(path.join(ROOT, 'assets', 'vendor', 'highlight.min.js'));
+    global.hljs = instance; // dart 语法包注册时需要全局 hljs
+    require(path.join(ROOT, 'assets', 'vendor', 'highlight-dart.min.js'));
+    return instance;
+  } catch (error) {
+    console.warn(`[warn] 语法高亮不可用，代码块按纯文本输出：${error.message}`);
+    return null;
+  }
+})();
+
+const PLAIN_LANGS = new Set(['', 'text', 'txt', 'plain', 'plaintext', 'none', 'output', 'raw']);
+const SHELL_LANGS = new Set(['bash', 'shell', 'sh', 'zsh', 'console']);
+const LANG_ALIASES = {
+  js: 'javascript',
+  jsx: 'javascript',
+  ts: 'typescript',
+  tsx: 'typescript',
+  sh: 'bash',
+  zsh: 'bash',
+  console: 'bash',
+  shell: 'bash',
+  py: 'python',
+  rb: 'ruby',
+  rs: 'rust',
+  yml: 'yaml',
+  md: 'markdown',
+  html: 'xml',
+  htm: 'xml',
+  svg: 'xml',
+  vue: 'xml',
+  kt: 'kotlin',
+  kts: 'kotlin',
+  cs: 'csharp',
+  'c++': 'cpp',
+  'c#': 'csharp',
+  objc: 'objectivec',
+  oc: 'objectivec',
+  'objective-c': 'objectivec'
+};
+
+function normalizeCodeLang(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  if (!key) return 'text';
+  return LANG_ALIASES[key] || key;
+}
+
+// 标成 shell 的 Flutter 代码块，按 Dart 上色（截图里那种情况）。
+function rescueCodeLang(name, text) {
+  if (!SHELL_LANGS.has(name)) return name;
+  if (/import\s+['"]package:/.test(text) || /\bvoid\s+main\s*\(/.test(text) || /\bWidget\s+build\s*\(/.test(text)) {
+    return 'dart';
+  }
+  return name;
+}
+
+function decodeCodeEntities(value) {
+  return String(value == null ? '' : value)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function highlightCode(code, lang) {
+  const text = String(code == null ? '' : code);
+  const name = rescueCodeLang(normalizeCodeLang(lang), text);
+  if (!hljs || PLAIN_LANGS.has(name)) return esc(text);
+  try {
+    if (hljs.getLanguage(name)) {
+      return hljs.highlight(text, { language: name, ignoreIllegals: true }).value;
+    }
+    if (text.trim().length >= 12) {
+      const auto = hljs.highlightAuto(text);
+      if (auto.language && auto.relevance >= 5) return auto.value;
+    }
+  } catch (error) {
+    // 忽略语法包异常，退回纯文本
+  }
+  return esc(text);
+}
 
 /* ---------------- 小工具 ---------------- */
 
@@ -370,9 +459,11 @@ function rewriteImages(html) {
 function wrapCodeBlocks(html) {
   return html.replace(/<pre><code(?:\s+class="(?:language-)?([^"]*)")?>([\s\S]*?)<\/code><\/pre>/g, (match, lang, code) => {
     const label = String(lang || 'text').replace(/[^a-z0-9+#.-]/gi, '') || 'text';
+    const name = normalizeCodeLang(label);
+    const body = highlightCode(decodeCodeEntities(code), label);
     return `<div class="code"><div class="code-head"><span>${label}</span>`
       + '<button class="code-copy" type="button">复制代码</button></div>'
-      + `<pre><code>${code}</code></pre></div>`;
+      + `<pre><code class="hljs language-${name}">${body}</code></pre></div>`;
   });
 }
 
@@ -664,6 +755,7 @@ function copyCss(sourceName, targetName, fontExt) {
 
 copyCss('list.css', 'list.css', fontUsed);
 copyCss('detail.css', 'detail.css', fontUsed);
+copyCss('code-theme.css', 'code-theme.css');
 
 /* ---------------- 收录与站点地图 ---------------- */
 

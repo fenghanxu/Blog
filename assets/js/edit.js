@@ -10,8 +10,42 @@
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
   const sourceEl = $('#source');
+
+  /* ---------------- 源码里的标题层级样式 ---------------- */
+  // 参考 CSDN：`# iOS` 这类标题行在编辑区按层级放大，而不是和正文一个字号。
+  // 只负责加样式，不改变文档内容，也不影响光标、撤销和草稿保存。
+  function createSourceMode() {
+    return {
+      startState() {
+        return { inFence: false, level: 0, marked: true };
+      },
+      token(stream, state) {
+        if (stream.sol()) {
+          if (/^\s*(```|~~~)/.test(stream.string)) state.inFence = !state.inFence;
+          const match = state.inFence ? null : /^(#{1,6})(?=[ \t]|$)/.exec(stream.string);
+          state.level = match ? match[1].length : 0;
+          state.marked = !match;
+        }
+        if (!state.level) {
+          stream.skipToEnd();
+          return null;
+        }
+        if (!state.marked) {
+          state.marked = true;
+          stream.match(/^#{1,6}/);
+          stream.eatSpace();
+          return `md-h${state.level}-marker`;
+        }
+        stream.skipToEnd();
+        return `md-h${state.level}`;
+      }
+    };
+  }
+
+  window.CodeMirror.defineMode('blog-source', createSourceMode);
+
   const mdEditor = window.CodeMirror.fromTextArea(sourceEl, {
-    mode: null,
+    mode: 'blog-source',
     lineWrapping: true,
     lineNumbers: false,
     indentUnit: 2,
@@ -301,13 +335,32 @@
   }
 
   /* ---------------- 预览渲染 ---------------- */
+  let previewRenderer = null;
+  function getPreviewRenderer() {
+    if (previewRenderer || !window.marked || typeof window.marked.Renderer !== 'function') return previewRenderer;
+    const renderer = new window.marked.Renderer();
+    renderer.code = (token, info) => {
+      const isString = typeof token === 'string';
+      const code = isString ? token : token?.text || '';
+      const rawLang = isString ? info : token?.lang;
+      const label = String(rawLang || 'text').replace(/[^a-z0-9+#.-]/gi, '') || 'text';
+      const lang = window.CodeHighlight ? window.CodeHighlight.normalizeLang(label) : 'text';
+      const body = window.CodeHighlight
+        ? window.CodeHighlight.highlight(code, label)
+        : escapeHtml(code);
+      return `<pre><code class="hljs language-${escapeHtml(lang)}">${body}</code></pre>`;
+    };
+    previewRenderer = renderer;
+    return renderer;
+  }
+
   function renderMarkdown() {
     const raw = editorValue();
     let html = '';
 
     if (window.marked && typeof window.marked.parse === 'function') {
       try {
-        window.marked.setOptions({ gfm: true, breaks: true });
+        window.marked.setOptions({ gfm: true, breaks: true, renderer: getPreviewRenderer() });
         html = window.marked.parse(raw);
       } catch (err) {
         html = `<pre>${escapeHtml(raw)}</pre>`;
@@ -320,7 +373,7 @@
     preview.innerHTML = html;
     resolveImages(preview).then(scheduleTocSync).catch(() => {});
 
-    const headings = $$('h1, h2, h3', preview);
+    const headings = $$('h1, h2, h3, h4', preview);
     headings.forEach((h, i) => { h.id = `heading-${i}`; });
 
     renderToc(headings);
