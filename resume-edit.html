@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编辑简历 · 字间</title>
+<link rel="stylesheet" href="assets/css/resume.css?v=20261222b">
+<link rel="stylesheet" href="assets/css/resume-edit.css?v=20261222b">
+</head>
+<body class="resume-edit-page">
+
+<header class="edit-topbar">
+  <div class="edit-brand">
+    <a class="view-brand" href="index.html" aria-label="返回字间首页">
+      <span class="view-brand-mark">字</span>
+      <span class="view-brand-name">字间</span>
+    </a>
+    <span class="edit-crumb">编辑简历</span>
+  </div>
+
+  <div class="edit-status" id="saveStatus"><i></i><span id="saveStatusText">正在读取…</span></div>
+
+  <div class="edit-actions">
+    <button class="ghost-btn" id="resetBtn" type="button" title="恢复为 Word 简历初始内容">恢复默认</button>
+    <button class="ghost-btn" id="exportBtn" type="button" title="导出当前编辑内容为 JSON 备份">导出 JSON</button>
+    <label class="ghost-btn file-btn" title="从 JSON 备份导入当前编辑内容">
+      导入 JSON
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+    </label>
+    <a class="ghost-btn preview-link" href="resume.html" target="_blank" rel="noopener">查看展示页</a>
+    <button class="primary-btn" id="saveBtn" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 3.2h7.3l2.3 2.3v7.3H3.2z"/><path d="M5.4 3.2v3.2h4.4V3.2M5.4 12.8V9.1h5.2v3.7"/></svg>
+      保存修改
+    </button>
+  </div>
+</header>
+
+<main class="edit-layout">
+  <section class="edit-panel" id="editPanel" aria-label="简历内容编辑">
+    <div class="edit-intro">
+      <h1>编辑简历</h1>
+      <p>修改左侧内容，右侧实时预览效果。点击“保存修改”后，<code>resume.html</code> 展示页与打印内容会同步更新；所有内容保存在当前浏览器本地。</p>
+    </div>
+
+    <div id="basicSection"></div>
+    <div id="eduSection"></div>
+    <div id="skillsSection"></div>
+    <div id="worksSection"></div>
+
+    <div class="edit-panel-foot">
+      <button class="primary-btn wide" id="saveBtnBottom" type="button">保存修改</button>
+      <button class="ghost-btn wide" id="saveViewBtn" type="button">保存并查看简历</button>
+    </div>
+  </section>
+
+  <section class="edit-preview" id="previewPanel" aria-label="简历实时预览">
+    <div class="preview-bar">
+      <span class="preview-live"><i></i>实时预览</span>
+      <span class="preview-hint">A4 纸张 · 与展示页排版一致</span>
+      <span class="preview-zoom" id="previewZoom">100%</span>
+    </div>
+    <div class="preview-viewport" id="previewViewport">
+      <div class="preview-fit" id="previewFit">
+        <div class="resume-paper preview-paper" id="previewPaper"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="confirm-modal" id="confirmModal" hidden>
+  <div class="confirm-backdrop" data-confirm="cancel"></div>
+  <section class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmText"></p>
+    <div class="confirm-actions">
+      <button class="ghost-btn" id="confirmCancel" type="button">取消</button>
+      <button class="primary-btn" id="confirmOk" type="button">确认</button>
+    </div>
+  </section>
+</div>
+
+<div class="resume-toast" id="editToast" role="status" hidden></div>
+<input type="file" id="imagePicker" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+
+<script src="assets/js/resume-data.js?v=20261222b"></script>
+<script src="assets/js/resume-render.js?v=20261222b"></script>
+<script src="assets/js/resume-edit.js?v=20261222b"></script>
+</body>
+</html>

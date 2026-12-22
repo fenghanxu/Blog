@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="冯汉栩的个人简历：iOS 开发工程师，10 年开发经验。">
+<title>冯汉栩 · 简历</title>
+<link rel="stylesheet" href="assets/css/resume.css?v=20261222c">
+</head>
+<body class="resume-view">
+
+<header class="view-header">
+  <a class="view-brand" href="index.html" aria-label="返回字间首页">
+    <span class="view-brand-mark">字</span>
+    <span class="view-brand-name">字间</span>
+  </a>
+  <div class="view-title">个人简历 · A4<span id="viewPageMeta"></span></div>
+  <div class="view-actions">
+    <span class="view-status" id="resumeStatus"><i></i>默认简历</span>
+    <a class="ghost-btn ghost-link" href="index.html">返回文章</a>
+    <button class="ghost-btn" id="printResumeBtn" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6V2.8h6.8V6M4.6 11.6H2.9V6.4h10.2v5.2h-1.7"/><path d="M4.6 9.4h6.8v3.8H4.6z"/></svg>
+      打印 / 存为 PDF
+    </button>
+    <a class="primary-btn" href="resume-edit.html">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.1l6.9-6.9a1.7 1.7 0 0 0 0-2.4l-.7-.7a1.7 1.7 0 0 0-2.4 0L3 9.9Z"/><path d="m9.6 3.6 2.8 2.8"/></svg>
+      编辑简历
+    </a>
+  </div>
+</header>
+
+<main class="paper-wrap">
+  <div class="resume-pages" id="resumePages"></div>
+</main>
+
+<div class="resume-toast" id="viewToast" role="status" hidden>简历已保存并更新</div>
+
+<script src="assets/js/resume-data.js?v=20261222c"></script>
+<script src="assets/js/resume-render.js?v=20261222c"></script>
+<script src="assets/js/resume.js?v=20261222c"></script>
+</body>
+</html>

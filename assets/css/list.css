@@ -166,6 +166,16 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   color:var(--ink);font:13px var(--ui-font);
 }
 .search input::placeholder{color:#b3abc4}
+.profile-avatar{
+  display:grid;place-items:center;width:38px;height:38px;flex:none;
+  padding:2px;border:2px solid #d9c8f5;border-radius:50%;
+  background:#f8f4ff;text-decoration:none;
+  box-shadow:0 3px 10px rgba(109,40,217,.1);
+  transition:transform .15s,border-color .15s,box-shadow .15s;
+}
+.profile-avatar img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:center 28%}
+.profile-avatar:hover{transform:translateY(-1px);border-color:#bda6ed;box-shadow:0 6px 16px rgba(109,40,217,.16)}
+.profile-avatar:focus-visible{outline:3px solid rgba(139,92,246,.24);outline-offset:3px;border-color:#a98ae3}
 
 /* ---------------- 列表卡片 ---------------- */
 .shell{padding:0 16px 28px}
@@ -707,10 +717,11 @@ svg.icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-w
   .topbar{margin:10px 10px 10px;padding:10px;border-radius:16px}
   .write-btn{height:38px;padding:0 14px 0 11px;font-size:13px}
   .tools{flex:1 1 100%;flex-wrap:wrap;gap:8px}
-  .backup-btn,.delete-all-btn,.image-check-btn{width:38px;padding:0}
-  .backup-btn span,.delete-all-btn span{display:none}
+  .backup-btn,.delete-all-btn,.image-check-btn,.visibility-btn{width:38px;padding:0}
+  .backup-btn span,.delete-all-btn span,.image-check-btn span,.visibility-btn span{display:none}
   .sort{flex:none}
   .search{flex:1 1 150px;width:auto;min-width:0}
+  .profile-avatar{width:38px;height:38px;margin-left:auto}
   .category-filter-btn{height:38px;padding:0 11px;font-size:13px}
   .category-menu{width:min(220px,calc(100vw - 20px));max-height:min(360px,calc(100vh - 76px))}
   .tag-filter .category-menu{left:auto;right:0}

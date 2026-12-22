@@ -1,0 +1,232 @@
+/* ============================================================
+   resume.html · 简历展示页（A4 纸张，按 Word 简历排版还原）
+   编辑页 resume-edit.html 的实时预览也复用 .resume-paper 样式
+   ============================================================ */
+
+:root{
+  --rs-blue:#32AEFE;
+  --rs-ink:#0D0D0D;
+  --rs-body:#776A38;
+  --rs-accent:#FF0000;
+  --rs-font:"Times New Roman","SimSun","Songti SC","STSong","Noto Serif SC",serif;
+  --rs-ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --rs-side-work:23.66%;
+  --rs-side-small:12.66%;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:#1d2b3a;font:14px/1.6 var(--rs-ui);
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(46% 34% at 8% 0%,rgba(125,200,255,.24) 0,rgba(125,200,255,0) 70%),
+    radial-gradient(40% 32% at 96% 6%,rgba(178,224,255,.26) 0,rgba(178,224,255,0) 72%),
+    linear-gradient(160deg,#eef4fb 0%,#e9f0f8 48%,#e6edf6 100%);
+  background-attachment:fixed;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+
+/* ---------- 页面顶栏 ---------- */
+.view-header{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;
+  padding:11px 24px;border-bottom:1px solid rgba(196,214,235,.75);
+  background:rgba(248,251,255,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.view-brand{display:inline-flex;align-items:center;gap:9px;flex:none}
+.view-brand-mark{
+  display:grid;place-items:center;width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(140deg,#4bb9ff,#1d8ee6);color:#fff;font:700 16px/1 "Songti SC",SimSun,serif;
+  box-shadow:0 6px 16px rgba(29,142,230,.28);
+}
+.view-brand-name{font:700 16px/1 "Songti SC",SimSun,serif;letter-spacing:.1em;color:#1c3550}
+.view-title{
+  display:flex;align-items:center;gap:8px;margin-left:4px;color:#5a7188;font-size:12.5px;letter-spacing:.04em;
+}
+.view-title::before{content:"";width:1px;height:16px;background:#d4e1ef;margin-right:4px}
+.view-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}
+.view-status{display:inline-flex;align-items:center;gap:6px;margin-right:6px;color:#7b8ea3;font-size:11.5px;white-space:nowrap}
+.view-status i{width:6px;height:6px;border-radius:50%;background:#34b37a;box-shadow:0 0 0 4px rgba(52,179,122,.13);flex:none}
+.ghost-btn,.primary-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;
+  border-radius:9px;font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s;
+}
+.ghost-btn{border:1px solid #d5e2ef;background:rgba(255,255,255,.82);color:#425b72}
+.ghost-btn:hover{border-color:#a9c8e6;background:#fff;color:#1b7fd0}
+.primary-btn{
+  border:1px solid #249fe9;background:linear-gradient(135deg,#43b6fa,#1c93e2);color:#fff;
+  box-shadow:0 7px 16px rgba(28,147,226,.24);padding:0 15px;
+}
+.primary-btn:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 9px 19px rgba(28,147,226,.3)}
+.primary-btn svg,.ghost-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- 纸页容器（每页一张独立的 A4 卡片） ---------- */
+.paper-wrap{display:flex;justify-content:center;padding:30px 16px 64px}
+.resume-pages{display:flex;flex-direction:column;align-items:center;gap:32px;flex:none}
+.resume-source{position:absolute !important;left:-10000px;top:0;visibility:hidden;pointer-events:none;min-height:0 !important;height:auto !important;z-index:-1}
+
+/* ============================================================
+   简历纸张本体（与 Word 页面一致：A4、0.5 英寸页边距、宋体 10.5pt）
+   ============================================================ */
+.resume-paper{
+  position:relative;width:210mm;min-height:297mm;padding:12.7mm 12.7mm 12mm;
+  background:#fff;color:var(--rs-body);
+  font-family:var(--rs-font);font-size:10.5pt;line-height:1.62;
+  overflow:hidden;text-align:left;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.resume-paper p{margin:0}
+.resume-paper img{max-width:100%}
+.accent{color:var(--rs-accent)}
+
+/* ---------- 顶部蓝色名片 ---------- */
+.resume-header{position:relative;height:45mm;margin-bottom:1.4mm}
+.resume-banner{
+  position:absolute;left:-10mm;top:-3.5mm;width:76.4mm;height:48.3mm;
+  background:url("../images/resume/banner.png") left top/100% 100% no-repeat;
+  padding:5.8mm 0 0 22.7mm;
+}
+.resume-name{
+  margin:0;color:#fff;font-family:"SimSun","Songti SC","STSong",serif;
+  font-size:36pt;font-weight:700;line-height:1.12;letter-spacing:.02em;white-space:nowrap;
+}
+.resume-intent{margin:1.4mm 0 0;padding-right:2mm;color:#fff;font-size:10.5pt;line-height:1.5;white-space:normal;word-break:break-word}
+.intent-value{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700}
+.resume-facts{
+  position:absolute;left:72.6mm;top:4.6mm;right:0;
+  display:grid;grid-template-columns:43mm 1fr;row-gap:6.4mm;align-items:center;
+}
+.fact{display:flex;align-items:center;gap:0.9mm;min-width:0;line-height:1.35}
+.fact-icon{width:3.9mm;height:3.9mm;object-fit:contain;flex:none}
+.fact-text{min-width:0;font-size:10.5pt;color:var(--rs-body);white-space:normal;word-break:break-word}
+.fact-text.is-strong{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700;color:var(--rs-ink)}
+
+/* ---------- 通用分区标题 ---------- */
+.resume-section{margin-top:1.8mm}
+.section-head-row{display:table;width:100%;table-layout:fixed}
+.section-title{
+  display:table-cell;vertical-align:top;width:var(--rs-side-small);
+  margin:0;padding:0 1.9mm;color:var(--rs-blue);
+  font-family:var(--rs-font);font-size:14pt;font-weight:700;line-height:1.45;text-align:center;
+  letter-spacing:.03em;white-space:nowrap;
+}
+.section-head-fill{display:table-cell;vertical-align:top}
+.section-title .work-title-icon{
+  width:3.9mm;height:3.9mm;object-fit:contain;vertical-align:-0.55mm;margin-right:1.2mm;
+}
+.works-head .section-title{width:var(--rs-side-work);white-space:nowrap}
+
+/* ---------- 教育背景 ---------- */
+.edu-head .section-title{width:var(--rs-side-small)}
+.edu-row{display:table;width:100%;table-layout:fixed}
+.edu-row > div{display:table-cell;vertical-align:top;padding:0 1.9mm}
+.edu-date{width:var(--rs-side-small);text-align:center;font-size:9pt;line-height:1.9}
+.edu-school{width:51.34%;word-break:break-word}
+.edu-major{width:35.99%;word-break:break-word}
+.edu-row + .edu-row{margin-top:.6mm}
+
+/* ---------- 技术技能 ---------- */
+.skills-head .section-title{width:var(--rs-side-small)}
+.skills-row{display:table;width:100%;table-layout:fixed}
+.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:1.6mm 1mm 0}
+.skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm}
+.badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:3.2mm}
+.badge:last-child{margin-bottom:0}
+.badge-img{width:19mm;height:19mm;object-fit:contain;display:block}
+.badge-label{font-size:10.5pt;line-height:1.4;color:var(--rs-body);text-align:center;word-break:break-word}
+.skill-line{font-size:10.5pt;line-height:1.62;text-align:justify;word-break:break-word}
+
+/* ---------- 工作经验 ---------- */
+.works-head .section-title{width:var(--rs-side-work)}
+.work{margin-top:1.2mm}
+.work-row{display:table;width:100%;table-layout:fixed}
+.work-title-row .work-date,.work-detail-row .work-media{display:table-cell;vertical-align:top;width:var(--rs-side-work);padding:0 1.9mm}
+.work-title-row .work-company,.work-detail-row .work-content{display:table-cell;vertical-align:top;padding:0 1.9mm}
+.work-date{text-align:center;font-size:10.5pt;line-height:1.62}
+.work-company{
+  color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
+  font-size:12pt;font-weight:700;line-height:1.5;letter-spacing:.01em;word-break:break-word;
+}
+.work-media{padding-top:1.2mm !important;text-align:center}
+.work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto}
+.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0}
+.work-content{padding-bottom:.8mm !important}
+.project-line{line-height:1.35;margin-bottom:.6mm !important}
+.project-item{display:inline-flex;align-items:center;gap:.7mm;margin-right:4.6mm;vertical-align:middle;max-width:100%}
+.project-name{font-size:10.5pt;line-height:1.4;word-break:break-word}
+.project-icon{width:28px;height:28px;object-fit:contain;flex:none;display:inline-block}
+.work-paragraph{font-size:10.5pt;line-height:1.62;text-align:justify;word-break:break-word}
+
+/* 内容为空时保留分区标题，不出现多余空白 */
+.edu-section:empty,.skills-section:empty{display:none}
+
+/* ============================================================
+   分页卡片（resume.html 展示用；编辑页预览仍使用单张 .resume-paper）
+   ============================================================ */
+.resume-page{
+  position:relative;flex:none;width:210mm;min-height:297mm;background:#fff;
+  border-radius:12px;overflow:hidden;isolation:isolate;
+  box-shadow:
+    0 1px 2px rgba(24,58,94,.05),
+    0 18px 40px -14px rgba(24,58,94,.24),
+    0 4px 14px rgba(24,58,94,.06);
+}
+.resume-page > .resume-page-paper{
+  width:100%;min-height:0;padding:12.7mm;
+}
+.resume-page-num{
+  position:absolute;left:50%;bottom:13px;transform:translateX(-50%);
+  font:600 10px/1 var(--rs-ui);letter-spacing:.18em;color:#aab8c8;
+  pointer-events:none;user-select:none;
+}
+.resume-page-paper > :first-child{margin-top:0 !important}
+.resume-page-paper > .works-head{margin-top:1.8mm}
+.work-continuation .work-media{padding-top:0}
+.skills-continuation .skills-side{padding-top:0}
+
+/* ---------- 保存提示 ---------- */
+.resume-toast{
+  position:fixed;left:50%;bottom:26px;z-index:60;transform:translateX(-50%);
+  padding:10px 20px;border-radius:999px;background:rgba(22,41,63,.92);color:#fff;
+  font-size:12.5px;box-shadow:0 14px 34px rgba(22,41,63,.28);
+  animation:toast-in .22s ease-out;
+}
+.resume-toast[hidden]{display:none}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ---------- 响应式顶栏 ---------- */
+@media (max-width:900px){
+  .view-header{padding:10px 14px;gap:10px}
+  .view-title{display:none}
+  .view-status{display:none}
+  .view-brand-name{display:none}
+  .ghost-btn,.primary-btn{height:32px;padding:0 11px;font-size:12px}
+  .paper-wrap{padding:20px 16px 42px}
+}
+@media (max-width:560px){
+  .view-actions .ghost-link{display:none}
+  .ghost-btn span.long{display:none}
+  .paper-wrap{padding:14px 16px 32px}
+}
+
+/* ---------- 打印 / 导出 PDF：每张卡片固定一页 A4 ---------- */
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff !important;min-height:0}
+  .view-header,.resume-toast,.resume-page-num,.resume-source{display:none !important}
+  .paper-wrap{display:block !important;padding:0 !important}
+  .resume-pages{display:block !important;zoom:1 !important;width:auto !important}
+  .resume-page{
+    width:210mm !important;height:297mm !important;min-height:297mm !important;
+    margin:0 !important;border-radius:0 !important;box-shadow:none !important;
+    overflow:hidden !important;background:#fff !important;
+    break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;
+  }
+  .resume-page:last-child{break-after:auto;page-break-after:auto}
+  .resume-page > .resume-page-paper{
+    width:100% !important;height:297mm !important;min-height:0 !important;
+    padding:12.7mm !important;border-radius:0 !important;box-shadow:none !important;
+    background:#fff !important;overflow:hidden !important;
+  }
+}

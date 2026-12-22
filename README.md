@@ -19,6 +19,7 @@ python3 -m http.server 8080
 | 页面 | 用途 |
 | --- | --- |
 | `index.html` | 文章列表，站点入口 |
+| `resume.html` | 个人简历，入口为列表页右上角头像 |
 | `detail.html?id=文章ID` | 阅读文章详情 |
 | `edit.html` | 写新文章 |
 | `edit.html?id=文章ID` | 编辑已有文章 |
