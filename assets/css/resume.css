@@ -13,6 +13,11 @@
   --rs-ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --rs-side-work:19.15%;
   --rs-side-small:12.66%;
+  /* 侧栏（红框内）内容整体左移量：拉开与右侧正文/装饰线之间的间距
+     - 首页（教育背景/技术技能侧栏）：右留白 2pt → 4pt，左移 2pt
+     - 第 2 页起（每家公司的工作经验侧栏）：间距 2pt → 6pt，左移 4pt */
+  --rs-shift-home:2pt;
+  --rs-shift-work:4pt;
 }
 
 *{box-sizing:border-box}
@@ -124,7 +129,7 @@ button{font:inherit;color:inherit}
   background:var(--rs-brown);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
 }
 .edu-head .section-line-wrap,.skills-head .section-line-wrap{padding-left:4.4pt}
-.works-head .section-title{width:var(--rs-side-work);white-space:nowrap;position:relative;line-height:0.72}
+.works-head .section-title{width:var(--rs-side-work);white-space:nowrap;position:relative;line-height:0.72;left:calc(var(--rs-shift-work) * -1)}
 .works-head .section-line-wrap{padding-left:8.2pt}
 .works-head{margin-bottom:2.2mm}
 .works-head .section-title-text{position:relative;display:inline-block}
@@ -135,9 +140,10 @@ button{font:inherit;color:inherit}
 
 /* ---------- 教育背景 ---------- */
 .edu-head .section-title{width:var(--rs-side-small)}
+.edu-head .section-title,.skills-head .section-title{position:relative;left:calc(var(--rs-shift-home) * -1)}
 .edu-row{display:table;width:100%;table-layout:fixed}
 .edu-row > div{display:table-cell;vertical-align:top;padding:0 1.9mm}
-.edu-date{width:var(--rs-side-small);text-align:center;font-size:9pt;line-height:1.9}
+.edu-date{width:var(--rs-side-small);text-align:center;font-size:9pt;line-height:1.9;position:relative;left:calc(var(--rs-shift-home) * -1)}
 .edu-school{width:51.34%;word-break:break-word}
 .edu-major{width:35.99%;word-break:break-word}
 .edu-row + .edu-row{margin-top:.6mm}
@@ -145,7 +151,7 @@ button{font:inherit;color:inherit}
 /* ---------- 技术技能 ---------- */
 .skills-head .section-title{width:var(--rs-side-small)}
 .skills-row{display:table;width:100%;table-layout:fixed}
-.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:0.4mm 1mm 0}
+.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:0.4mm 1mm 0;position:relative;left:calc(var(--rs-shift-home) * -1)}
 .skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm}
 .badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:3.2mm}
 .badge:last-child{margin-bottom:0}
@@ -160,20 +166,20 @@ button{font:inherit;color:inherit}
 .work-title-row{position:relative}
 .work-title-row .work-date,.work-detail-row .work-media{display:table-cell;vertical-align:top;width:var(--rs-side-work);padding:0 1.9mm}
 .work-title-row .work-company,.work-detail-row .work-content{display:table-cell;vertical-align:top;padding:0 1.9mm}
-.work-date{text-align:center;font-size:10.5pt;line-height:1.62}
+.work-date{text-align:center;font-size:10.5pt;line-height:1.62;position:relative;left:calc(var(--rs-shift-work) * -1)}
 /* 每家公司标题行左侧的棕色菱形项目符号（Word 里的流程图: 决策形状） */
 .work-company{
   color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
   font-size:12pt;font-weight:700;line-height:1.0;letter-spacing:.01em;word-break:break-word;
 }
 .work-company::before{
-  content:"";position:absolute;left:18.1%;top:50%;width:11.4pt;height:12.6pt;
+  content:"";position:absolute;left:calc(18.1% - var(--rs-shift-work));top:50%;width:11.4pt;height:12.6pt;
   transform:translate(-50%,-50%);background:var(--rs-brown);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);pointer-events:none;
 }
 .work-media{padding-top:1.2mm !important;text-align:center}
-.work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto}
-.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0}
+.work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto;position:relative;left:calc(var(--rs-shift-work) * -1)}
+.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0;position:relative;left:calc(var(--rs-shift-work) * -1)}
 .work-content{padding-bottom:0 !important}
 .project-line{line-height:1.35;margin-bottom:0 !important}
 .project-item{display:inline-flex;align-items:center;gap:.7mm;margin-right:4.6mm;vertical-align:middle;max-width:100%}
