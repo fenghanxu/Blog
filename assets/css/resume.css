@@ -18,6 +18,11 @@
      - 第 2 页起（每家公司的工作经验侧栏）：间距 2pt → 6pt，左移 4pt */
   --rs-shift-home:2pt;
   --rs-shift-work:4pt;
+  /* 每家公司“工作经验”标题行（第 2 页起）
+     - 标题文字与靶心图标间距：原 0.7mm≈2pt，现 5pt（靶心位置不动，文字左移）
+     - 标题与日期共用同一右边界（侧栏右边界内收 10mm），二者右端对齐 */
+  --rs-work-title-gap:5pt;
+  --rs-work-side-right:10mm;
 }
 
 *{box-sizing:border-box}
@@ -129,12 +134,15 @@ button{font:inherit;color:inherit}
   background:var(--rs-brown);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
 }
 .edu-head .section-line-wrap,.skills-head .section-line-wrap{padding-left:4.4pt}
-.works-head .section-title{width:var(--rs-side-work);white-space:nowrap;position:relative;line-height:0.72;left:calc(var(--rs-shift-work) * -1)}
+.works-head .section-title{
+  width:var(--rs-side-work);white-space:nowrap;line-height:0.72;
+  text-align:right;padding-right:var(--rs-work-side-right);
+}
 .works-head .section-line-wrap{padding-left:8.2pt}
 .works-head{margin-bottom:2.2mm}
 .works-head .section-title-text{position:relative;display:inline-block}
 .works-head .work-title-icon{
-  position:absolute;left:100%;top:50%;width:19.2pt;height:19.2pt;margin-left:.7mm;
+  position:absolute;left:100%;top:50%;width:19.2pt;height:19.2pt;margin-left:var(--rs-work-title-gap);
   object-fit:contain;transform:translateY(-50%);pointer-events:none;
 }
 
@@ -166,7 +174,11 @@ button{font:inherit;color:inherit}
 .work-title-row{position:relative}
 .work-title-row .work-date,.work-detail-row .work-media{display:table-cell;vertical-align:top;width:var(--rs-side-work);padding:0 1.9mm}
 .work-title-row .work-company,.work-detail-row .work-content{display:table-cell;vertical-align:top;padding:0 1.9mm}
-.work-date{text-align:center;font-size:10.5pt;line-height:1.62;position:relative;left:calc(var(--rs-shift-work) * -1)}
+.work-date{font-size:12pt;font-weight:700;line-height:1.42;white-space:nowrap}
+/* 日期与“工作经验”标题右端对齐：单元格内右对齐，再把单元格整体相对左移一个右内收量，
+   使文字右边缘落在与标题相同的右边界（不依赖日期自身宽度，各行日期长短都齐）
+   行高按 12pt 收敛回 1.42，行高合计与原来 10.5pt×1.62 一致，不影响分页 */
+.work-title-row .work-date{text-align:right;padding:0;position:relative;left:calc(var(--rs-work-side-right) * -1)}
 /* 每家公司标题行左侧的棕色菱形项目符号（Word 里的流程图: 决策形状） */
 .work-company{
   color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
