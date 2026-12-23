@@ -184,8 +184,13 @@ button{font:inherit;color:inherit}
   color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
   font-size:12pt;font-weight:700;line-height:1.0;letter-spacing:.01em;word-break:break-word;
 }
+/* 菱形中心与标题行右侧靶心图标的中心落在同一条竖线上：
+   靶心中心 = 侧栏宽 - 右侧内收(10mm) + 标题-靶心间距(5pt) + 靶心半径(19.2pt/2)
+   与 .work-title-icon 共用 --rs-side-work / --rs-work-side-right / --rs-work-title-gap，
+   以后微调这几项时靶心与菱形仍保持同轴 */
 .work-company::before{
-  content:"";position:absolute;left:calc(18.1% - var(--rs-shift-work));top:50%;width:11.4pt;height:12.6pt;
+  content:"";position:absolute;top:50%;width:11.4pt;height:12.6pt;
+  left:calc(var(--rs-side-work) - var(--rs-work-side-right) + var(--rs-work-title-gap) + 9.6pt);
   transform:translate(-50%,-50%);background:var(--rs-brown);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);pointer-events:none;
 }
