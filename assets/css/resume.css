@@ -23,6 +23,8 @@
      - 标题与日期共用同一右边界（侧栏右边界内收 10mm），二者右端对齐 */
   --rs-work-title-gap:5pt;
   --rs-work-side-right:10mm;
+  /* 首页联系信息网格装饰线（虚线+圆角） */
+  --rs-grid-line:rgba(119,106,56,.62);
 }
 
 *{box-sizing:border-box}
@@ -93,26 +95,38 @@ button{font:inherit;color:inherit}
 
 /* ---------- 顶部蓝色名片 ---------- */
 .resume-header{position:relative;height:45mm;margin-bottom:1.0mm}
+/* 右侧 -4.5mm 与教育/技能/工作经验标题后的横线（.section-line-wrap margin-right:-4.5mm）统一终点 */
 .resume-header::after{
-  content:"";position:absolute;left:-3.6mm;right:-6.5mm;bottom:0.4mm;height:3pt;
+  content:"";position:absolute;left:-3.6mm;right:-4.5mm;bottom:0.4mm;height:3pt;
   background:var(--rs-blue);pointer-events:none;
 }
 .resume-banner{
-  position:absolute;left:-10mm;top:-3.5mm;width:76.4mm;height:48.3mm;
+  /* 蓝色图形背景上移：原顶部留白 4.5mm（页顶到图形顶边），上移一半 2.25mm 后上下各留 2.25mm */
+  position:absolute;left:-10mm;top:-5.75mm;width:76.4mm;height:48.3mm;
   background:url("../images/resume/banner.png") left top/100% 100% no-repeat;
-  padding:5.8mm 0 0 22.7mm;
+  /* 姓名+求职意向作为整体在蓝色图形内垂直居中：蓝底图形实际占 18.2~176.9px（距名片框顶），
+     文字块墨迹高约 92.3px，上内边距由 5.8mm 调到 11.5mm，使文字上方与下方留白各约 33px */
+  padding:11.5mm 0 0 22.7mm;
 }
 .resume-name{
   margin:0;color:#fff;font-family:"SimSun","Songti SC","STSong",serif;
   font-size:36pt;font-weight:700;line-height:1.12;letter-spacing:.02em;white-space:nowrap;
 }
-.resume-intent{margin:1.4mm 0 0;padding-right:2mm;color:#fff;font-size:10.5pt;line-height:1.5;white-space:normal;word-break:break-word}
+/* 姓名与求职意向两行的上下留白：原实际墨迹间距 2.25mm（.resume-paper p 的 margin:0 会覆盖 .resume-intent 单类选择器，
+   所以这里提高优先级为 .resume-paper .resume-intent）；现要求放大到 4 倍 ≈ 9mm，故上边距增加 3×2.25mm = 6.75mm */
+.resume-paper .resume-intent{margin:6.75mm 0 0;padding-right:2mm;color:#fff;font-size:10.5pt;line-height:1.5;white-space:normal;word-break:break-word}
 .intent-value{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700}
+/* 联系信息区：外框为圆角虚线框，内部 3 列×3 行虚线网格（信息占左上 2×2 格，右列与底行留白） */
 .resume-facts{
-  position:absolute;left:72.6mm;top:4.6mm;right:0;
-  display:grid;grid-template-columns:43mm 1fr;row-gap:6.4mm;align-items:center;
+  position:absolute;left:72.6mm;top:-3.15mm;right:0;height:44.4mm;
+  display:grid;grid-template-columns:32% 43.5% 24.5%;grid-template-rows:repeat(3,1fr);
+  align-items:center;
+  border:0.8pt dashed var(--rs-grid-line);border-radius:2.2mm;
 }
-.fact{display:flex;align-items:center;gap:0.9mm;min-width:0;line-height:1.35}
+.grid-line{position:absolute;pointer-events:none}
+.grid-line.grid-v{top:0;bottom:0;border-left:0.8pt dashed var(--rs-grid-line)}
+.grid-line.grid-h{left:0;right:0;border-top:0.8pt dashed var(--rs-grid-line)}
+.fact{display:flex;align-items:center;gap:0.9mm;min-width:0;line-height:1.35;padding:0 2.3mm}
 .fact-icon{width:3.9mm;height:3.9mm;object-fit:contain;flex:none}
 .fact-text{min-width:0;font-size:10.5pt;color:var(--rs-body);white-space:normal;word-break:break-word}
 .fact-text.is-strong{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700;color:var(--rs-ink)}

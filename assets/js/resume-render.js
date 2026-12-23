@@ -99,8 +99,12 @@
           intent +
         '</div>' +
         '<div class="resume-facts">' +
-          facts.map((item) => (
-            '<div class="fact">' +
+          '<span class="grid-line grid-v" style="left:32%" aria-hidden="true"></span>' +
+          '<span class="grid-line grid-v" style="left:75.5%" aria-hidden="true"></span>' +
+          '<span class="grid-line grid-h" style="top:33.333%" aria-hidden="true"></span>' +
+          '<span class="grid-line grid-h" style="top:66.667%" aria-hidden="true"></span>' +
+          facts.map((item, index) => (
+            '<div class="fact" style="grid-area:' + (Math.floor(index / 2) + 1) + '/' + (index % 2 + 1) + '">' +
               imgTag(item.icon, 'fact-icon', '') +
               (item.strong
                 ? '<strong class="fact-text is-strong">' + escapeHtml(item.text) + '</strong>'
