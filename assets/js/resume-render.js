@@ -46,6 +46,38 @@
     return '<img class="' + className + '" src="' + escapeHtml(safe) + '" alt="' + escapeHtml(alt || '') + '" loading="lazy">';
   }
 
+  /* 蓝色横线（Word 里的直接连接符），封面/技能标题前还带一颗棕色小菱形 */
+  function sectionLine(withDiamond) {
+    return (
+      '<span class="section-line-wrap">' +
+        (withDiamond ? '<span class="section-diamond" aria-hidden="true"></span>' : '') +
+        '<span class="section-line" aria-hidden="true"></span>' +
+      '</span>'
+    );
+  }
+
+  function sectionHead(title, extraClass, withDiamond) {
+    return (
+      '<div class="section-head-row ' + extraClass + '">' +
+        '<h2 class="section-title">' + escapeHtml(title) + '</h2>' +
+        '<div class="section-head-fill">' + sectionLine(withDiamond) + '</div>' +
+      '</div>'
+    );
+  }
+
+  function workHead() {
+    return (
+      '<div class="section-head-row works-head">' +
+        '<h2 class="section-title">' +
+          '<span class="section-title-text">工作经验' +
+            '<img class="work-title-icon" src="assets/images/resume/icon-work.png" alt="">' +
+          '</span>' +
+        '</h2>' +
+        '<div class="section-head-fill">' + sectionLine(false) + '</div>' +
+      '</div>'
+    );
+  }
+
   function renderBasics(basics) {
     const name = basics.name || '姓名';
     const nameLength = Array.from(name).length;
@@ -91,10 +123,7 @@
 
     return (
       '<section class="resume-section edu-section" data-section="education">' +
-        '<div class="section-head-row edu-head">' +
-          '<h2 class="section-title">教育背景</h2>' +
-          '<div class="section-head-fill"></div>' +
-        '</div>' +
+        sectionHead('教育背景', 'edu-head', true) +
         rows +
       '</section>'
     );
@@ -114,10 +143,7 @@
 
     return (
       '<section class="resume-section skills-section" data-section="skills">' +
-        '<div class="section-head-row skills-head">' +
-          '<h2 class="section-title">技术技能</h2>' +
-          '<div class="section-head-fill"></div>' +
-        '</div>' +
+        sectionHead('技术技能', 'skills-head', true) +
         '<div class="skills-row">' +
           '<div class="skills-side">' + badges + '</div>' +
           '<div class="skills-main">' + lines + '</div>' +
@@ -149,6 +175,7 @@
 
     return (
       '<article class="work" data-work-index="' + index + '">' +
+        workHead() +
         '<div class="work-row work-title-row">' +
           '<div class="work-date">' + escapeHtml(work.date) + '</div>' +
           '<div class="work-company">' + escapeHtml(work.company) + '</div>' +
@@ -165,10 +192,6 @@
     const list = (works || []).map(renderWork).join('');
     return (
       '<section class="resume-section works-section" data-section="works">' +
-        '<div class="section-head-row works-head">' +
-          '<h2 class="section-title"><img class="work-title-icon" src="assets/images/resume/icon-work.png" alt="">工作经验</h2>' +
-          '<div class="section-head-fill"></div>' +
-        '</div>' +
         '<div class="works-list">' + list + '</div>' +
       '</section>'
     );

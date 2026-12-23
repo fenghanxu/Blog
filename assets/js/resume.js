@@ -21,7 +21,8 @@
 
   const PAPER_WIDTH_PX = 794; // 210mm @ 96dpi
   const PAGE_HEIGHT_MM = 297;
-  const PAGE_PAD_MM = 12.7;
+  const PAGE_PAD_MM = 8;
+  const PAGE_PAD_BOTTOM_MM = 2.5;
 
   /* ---------- 工具 ---------- */
   function measureMmToPx() {
@@ -70,8 +71,7 @@
 
     Array.from(source.children).forEach((child) => {
       if (child.classList.contains('works-section')) {
-        const head = child.querySelector('.works-head');
-        if (head) add(head, 'works-head');
+        /* 每条工作经历自带“工作经验”分区标题（与 Word 每家公司的表头一致），整条作为独立区块 */
         child.querySelectorAll('.work').forEach((work) => add(work, 'work'));
       } else if (child.classList.contains('resume-header')) {
         add(child, 'header');
@@ -121,7 +121,9 @@
     const content = work.querySelector('.work-content');
     if (!content) return [{ node: work, height: work.getBoundingClientRect().height + 1 }];
 
-    const titleH = titleRow ? titleRow.getBoundingClientRect().height : 0;
+    const headEl = work.querySelector('.works-head');
+    const titleH = (headEl ? headEl.getBoundingClientRect().height : 0) +
+      (titleRow ? titleRow.getBoundingClientRect().height : 0);
     const mediaH = media ? intrinsicBoxHeight(media) : 0;
     const children = Array.from(content.children);
     if (!children.length) return [{ node: work, height: work.getBoundingClientRect().height + 1 }];
@@ -225,27 +227,11 @@
     });
   }
 
-  /* 把区块整理成待排版的流，记录相邻区块间距与超大区块的拆分结果 */
+  /* 把区块整理成待排版的流，记录相邻区块间距 */
   function buildFlow(units, cap, mmPx) {
     const items = [];
     units.forEach((unit, i) => {
       const gapBefore = i === 0 ? 0 : Math.max(0, unit.top - units[i - 1].bottom);
-
-      if (unit.kind === 'work' && unit.height > cap + 0.5) {
-        // 紧跟“工作经验”标题时，首段要为标题预留高度，避免标题单独留在页尾
-        const prev = i > 0 ? units[i - 1] : null;
-        const reserve = prev && prev.kind === 'works-head' ? prev.height + 1.2 * mmPx : 0;
-        const chunks = splitTallWork(unit.node, cap, mmPx, cap - reserve - 3 * mmPx);
-        chunks.forEach((chunk, ci) => {
-          items.push({
-            node: chunk.node,
-            height: chunk.height,
-            gapBefore: ci === 0 ? gapBefore : 1.2 * mmPx,
-            keepWithNext: false
-          });
-        });
-        return;
-      }
 
       if (unit.kind === 'skills' && unit.height > cap + 0.5) {
         const chunks = splitTallSkills(unit.node, cap, mmPx);
@@ -254,7 +240,7 @@
             node: chunk.node,
             height: chunk.height,
             gapBefore: ci === 0 ? gapBefore : 1.8 * mmPx,
-            keepWithNext: false
+            kind: 'skills'
           });
         });
         return;
@@ -264,14 +250,79 @@
         node: unit.node,
         height: unit.height,
         gapBefore: gapBefore,
-        keepWithNext: unit.kind === 'works-head'
+        kind: unit.kind,
+        keepWithNext: unit.kind === 'work' && unit.height < cap * 0.35
       });
     });
     return items;
   }
 
-  /* 顺序装页：整块放不下就整体挪到下一页，分区标题不单独留在页尾 */
-  function paginate(items, cap) {
+  /* 按剩余空间从一条工作经历中切出当前页能放下的段落，剩下的做成续页块 */
+  function sliceWork(item, limit, mmPx) {
+    const work = item.node;
+    const content = work.querySelector('.work-content');
+    if (!content) return null;
+    const headEl = work.querySelector('.works-head');
+    const titleRow = work.querySelector('.work-title-row');
+    const media = work.querySelector('.work-media');
+    const isFirst = !!titleRow;
+    const headH = headEl ? headEl.getBoundingClientRect().height : 0;
+    const titleH = isFirst && titleRow ? titleRow.getBoundingClientRect().height : 0;
+    const mediaH = isFirst && media ? intrinsicBoxHeight(media) : 0;
+    const fixed = isFirst ? headH + titleH : 0;
+    const extra = (isFirst ? 0.6 : 0.9) * mmPx + 0.4 * mmPx;
+    const children = Array.from(content.children);
+    if (!children.length) return null;
+
+    const infos = children.map((el) => ({
+      el: el,
+      h: el.getBoundingClientRect().height,
+      mb: parseFloat(getComputedStyle(el).marginBottom) || 0
+    }));
+
+    let take = 0;
+    let contentH = 0;
+    let prevMb = 0;
+    for (let k = 0; k < infos.length; k++) {
+      const info = infos[k];
+      const nextH = contentH + (take ? prevMb : 0) + info.h;
+      const total = isFirst
+        ? fixed + Math.max(mediaH, nextH) + extra
+        : nextH + extra;
+      if (take > 0 && total > limit + 0.5) break;
+      take += 1;
+      contentH = nextH;
+      prevMb = info.mb;
+      if (total > limit + 0.5) break;
+    }
+    if (!take) return null;
+
+    if (take === infos.length) {
+      return { firstNode: work, firstH: item.height, rest: null };
+    }
+
+    const firstH = isFirst
+      ? fixed + Math.max(mediaH, contentH) + extra
+      : contentH + extra;
+    if (firstH > limit + 0.5) return null;
+
+    const restWork = makeWorkContinuation(work);
+    const restContent = restWork.querySelector('.work-content');
+    let restH = 0;
+    let restMb = 0;
+    for (let k = take; k < infos.length; k++) {
+      const info = infos[k];
+      restH += (k > take ? restMb : 0) + info.h;
+      restMb = info.mb;
+      restContent.appendChild(info.el);
+    }
+
+    const contH = restH + 0.2 * mmPx;
+    return { firstNode: work, firstH: firstH, rest: restWork, restH: contH };
+  }
+
+  /* 顺序装页：优先填满当前页，长工作经历可跨页续排，分区标题不单独留在页尾 */
+  function paginate(items, cap, mmPx) {
     const pages = [];
     let current = null;
     function newPage() {
@@ -280,25 +331,51 @@
     }
     newPage();
 
-    items.forEach((item, i) => {
-      if (item.keepWithNext && i + 1 < items.length && current.items.length) {
-        const next = items[i + 1];
-        const headEnd = current.used + item.gapBefore + item.height;
-        const nextNeed = next.gapBefore + next.height;
-        if (headEnd + nextNeed > cap + 0.5) newPage();
+    const queue = items.slice();
+    let guard = 0;
+    while (queue.length && guard++ < 5000) {
+      const item = queue.shift();
+      const gap = current.items.length ? item.gapBefore : 0;
+      if (item.keepWithNext && current.items.length && queue.length) {
+        const next = queue[0];
+        const nextGap = next.gapBefore || 0;
+        if (current.used + gap + item.height + nextGap + next.height > cap + 0.5) {
+          newPage();
+          queue.unshift(item);
+          continue;
+        }
+      }
+      if (current.used + gap + item.height <= cap + 0.5) {
+        current.items.push(item);
+        current.used += gap + item.height;
+        continue;
       }
 
-      const gap = current.items.length ? item.gapBefore : 0;
-      if (current.items.length && current.used + gap + item.height > cap + 0.5) {
+      if (item.kind === 'work') {
+        const avail = cap - current.used - gap;
+        if (avail > 2 * mmPx) {
+          const sliced = sliceWork(item, avail, mmPx);
+          if (sliced && sliced.firstH <= avail + 0.5) {
+            current.items.push({ node: sliced.firstNode, height: sliced.firstH, gapBefore: gap });
+            current.used += gap + sliced.firstH;
+            if (sliced.rest) {
+              newPage();
+              queue.unshift({ node: sliced.rest, height: sliced.restH, gapBefore: 0, kind: 'work' });
+            }
+            continue;
+          }
+        }
+      }
+
+      if (current.items.length) {
         newPage();
-        current.items.push(item);
-        current.used = item.height;
-        return;
+        queue.unshift(item);
+        continue;
       }
 
       current.items.push(item);
-      current.used += gap + item.height;
-    });
+      current.used = item.height;
+    }
 
     return pages;
   }
@@ -312,7 +389,8 @@
     const mmPx = measureMmToPx();
     const pageH = PAGE_HEIGHT_MM * mmPx;
     const padPx = PAGE_PAD_MM * mmPx;
-    const cap = pageH - padPx * 2;
+    const padBottomPx = PAGE_PAD_BOTTOM_MM * mmPx;
+    const cap = pageH - padPx - padBottomPx;
 
     const source = document.createElement('div');
     source.className = 'resume-paper resume-source';
@@ -323,7 +401,7 @@
     return waitForAssets(source).then(() => {
       const units = collectUnits(source);
       const flow = buildFlow(units, cap, mmPx);
-      const pages = paginate(flow, cap);
+      const pages = paginate(flow, cap, mmPx);
       const total = pages.length;
 
       const fragment = document.createDocumentFragment();
@@ -350,6 +428,38 @@
       pagesEl.innerHTML = '';
       pagesEl.appendChild(fragment);
       source.remove();
+
+      /* 单条工作经历占据整页时，按剩余空间微调行距，让版面铺满到接近页脚 */
+      pagesEl.querySelectorAll('.resume-page').forEach((pageEl) => {
+        const paperEl = pageEl.querySelector('.resume-page-paper');
+        if (!paperEl) return;
+        const works = paperEl.querySelectorAll('.work');
+        if (works.length !== 1 || paperEl.querySelector('.work-continuation')) return;
+        const paras = Array.from(paperEl.querySelectorAll('.work-paragraph'));
+        if (!paras.length) return;
+
+        const pageRect = pageEl.getBoundingClientRect();
+        const padBottom = parseFloat(getComputedStyle(paperEl).paddingBottom) || 0;
+        const limit = pageRect.bottom - padBottom - 3;
+        const bottom = works[0].getBoundingClientRect().bottom;
+        const slack = limit - bottom;
+        if (slack < 12) return;
+
+        const curLh = parseFloat(getComputedStyle(paras[0]).lineHeight);
+        let lines = 0;
+        paras.forEach((p) => {
+          lines += Math.max(1, Math.round(p.getBoundingClientRect().height / curLh));
+        });
+        if (!lines) return;
+        const maxLh = 14 * 1.86;
+        const nextLh = Math.min(maxLh, curLh + (slack * 0.92) / lines);
+        if (nextLh <= curLh + 0.05) return;
+
+        paperEl.style.setProperty('--work-lh', nextLh.toFixed(2) + 'px');
+        if (works[0].getBoundingClientRect().bottom > limit) {
+          paperEl.style.removeProperty('--work-lh');
+        }
+      });
 
       if (pageMetaEl) pageMetaEl.textContent = ' · 共 ' + total + ' 页';
       document.body.dataset.resumePages = String(total);

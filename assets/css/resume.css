@@ -7,10 +7,11 @@
   --rs-blue:#32AEFE;
   --rs-ink:#0D0D0D;
   --rs-body:#776A38;
+  --rs-brown:#776A38;
   --rs-accent:#FF0000;
   --rs-font:"Times New Roman","SimSun","Songti SC","STSong","Noto Serif SC",serif;
   --rs-ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  --rs-side-work:23.66%;
+  --rs-side-work:19.15%;
   --rs-side-small:12.66%;
 }
 
@@ -72,7 +73,7 @@ button{font:inherit;color:inherit}
 .resume-paper{
   position:relative;width:210mm;min-height:297mm;padding:12.7mm 12.7mm 12mm;
   background:#fff;color:var(--rs-body);
-  font-family:var(--rs-font);font-size:10.5pt;line-height:1.62;
+  font-family:var(--rs-font);font-size:10.5pt;line-height:1.75;
   overflow:hidden;text-align:left;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
@@ -81,7 +82,11 @@ button{font:inherit;color:inherit}
 .accent{color:var(--rs-accent)}
 
 /* ---------- 顶部蓝色名片 ---------- */
-.resume-header{position:relative;height:45mm;margin-bottom:1.4mm}
+.resume-header{position:relative;height:45mm;margin-bottom:1.0mm}
+.resume-header::after{
+  content:"";position:absolute;left:-3.6mm;right:-6.5mm;bottom:0.4mm;height:3pt;
+  background:var(--rs-blue);pointer-events:none;
+}
 .resume-banner{
   position:absolute;left:-10mm;top:-3.5mm;width:76.4mm;height:48.3mm;
   background:url("../images/resume/banner.png") left top/100% 100% no-repeat;
@@ -103,19 +108,30 @@ button{font:inherit;color:inherit}
 .fact-text.is-strong{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700;color:var(--rs-ink)}
 
 /* ---------- 通用分区标题 ---------- */
-.resume-section{margin-top:1.8mm}
+.resume-section{margin-top:1.0mm}
 .section-head-row{display:table;width:100%;table-layout:fixed}
 .section-title{
-  display:table-cell;vertical-align:top;width:var(--rs-side-small);
+  display:table-cell;vertical-align:middle;width:var(--rs-side-small);
   margin:0;padding:0 1.9mm;color:var(--rs-blue);
-  font-family:var(--rs-font);font-size:14pt;font-weight:700;line-height:1.45;text-align:center;
+  font-family:var(--rs-font);font-size:14pt;font-weight:700;line-height:1.2;text-align:center;
   letter-spacing:.03em;white-space:nowrap;
 }
-.section-head-fill{display:table-cell;vertical-align:top}
-.section-title .work-title-icon{
-  width:3.9mm;height:3.9mm;object-fit:contain;vertical-align:-0.55mm;margin-right:1.2mm;
+.section-head-fill{display:table-cell;vertical-align:middle;padding:0}
+.section-line-wrap{display:flex;align-items:center;width:auto;margin:0 -4.5mm 0 0}
+.section-line{display:block;flex:1 1 auto;height:2.25pt;background:var(--rs-blue)}
+.section-diamond{
+  display:block;flex:none;width:11.4pt;height:12.6pt;margin:0 10.6pt 0 0;
+  background:var(--rs-brown);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
 }
-.works-head .section-title{width:var(--rs-side-work);white-space:nowrap}
+.edu-head .section-line-wrap,.skills-head .section-line-wrap{padding-left:4.4pt}
+.works-head .section-title{width:var(--rs-side-work);white-space:nowrap;position:relative;line-height:0.72}
+.works-head .section-line-wrap{padding-left:8.2pt}
+.works-head{margin-bottom:2.2mm}
+.works-head .section-title-text{position:relative;display:inline-block}
+.works-head .work-title-icon{
+  position:absolute;left:100%;top:50%;width:19.2pt;height:19.2pt;margin-left:.7mm;
+  object-fit:contain;transform:translateY(-50%);pointer-events:none;
+}
 
 /* ---------- 教育背景 ---------- */
 .edu-head .section-title{width:var(--rs-side-small)}
@@ -129,34 +145,41 @@ button{font:inherit;color:inherit}
 /* ---------- 技术技能 ---------- */
 .skills-head .section-title{width:var(--rs-side-small)}
 .skills-row{display:table;width:100%;table-layout:fixed}
-.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:1.6mm 1mm 0}
+.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:0.4mm 1mm 0}
 .skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm}
 .badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:3.2mm}
 .badge:last-child{margin-bottom:0}
 .badge-img{width:19mm;height:19mm;object-fit:contain;display:block}
 .badge-label{font-size:10.5pt;line-height:1.4;color:var(--rs-body);text-align:center;word-break:break-word}
-.skill-line{font-size:10.5pt;line-height:1.62;text-align:justify;word-break:break-word}
+.skill-line{font-size:10.5pt;line-height:1.75;text-align:justify;word-break:break-word}
 
 /* ---------- 工作经验 ---------- */
-.works-head .section-title{width:var(--rs-side-work)}
-.work{margin-top:1.2mm}
+.work{margin-top:0}
+.work + .work{margin-top:0.4mm}
 .work-row{display:table;width:100%;table-layout:fixed}
+.work-title-row{position:relative}
 .work-title-row .work-date,.work-detail-row .work-media{display:table-cell;vertical-align:top;width:var(--rs-side-work);padding:0 1.9mm}
 .work-title-row .work-company,.work-detail-row .work-content{display:table-cell;vertical-align:top;padding:0 1.9mm}
 .work-date{text-align:center;font-size:10.5pt;line-height:1.62}
+/* 每家公司标题行左侧的棕色菱形项目符号（Word 里的流程图: 决策形状） */
 .work-company{
   color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
-  font-size:12pt;font-weight:700;line-height:1.5;letter-spacing:.01em;word-break:break-word;
+  font-size:12pt;font-weight:700;line-height:1.0;letter-spacing:.01em;word-break:break-word;
+}
+.work-company::before{
+  content:"";position:absolute;left:18.1%;top:50%;width:11.4pt;height:12.6pt;
+  transform:translate(-50%,-50%);background:var(--rs-brown);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);pointer-events:none;
 }
 .work-media{padding-top:1.2mm !important;text-align:center}
 .work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto}
 .work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0}
-.work-content{padding-bottom:.8mm !important}
-.project-line{line-height:1.35;margin-bottom:.6mm !important}
+.work-content{padding-bottom:0 !important}
+.project-line{line-height:1.35;margin-bottom:0 !important}
 .project-item{display:inline-flex;align-items:center;gap:.7mm;margin-right:4.6mm;vertical-align:middle;max-width:100%}
 .project-name{font-size:10.5pt;line-height:1.4;word-break:break-word}
-.project-icon{width:28px;height:28px;object-fit:contain;flex:none;display:inline-block}
-.work-paragraph{font-size:10.5pt;line-height:1.62;text-align:justify;word-break:break-word}
+.project-icon{width:20px;height:20px;object-fit:contain;flex:none;display:inline-block}
+.work-paragraph{font-size:10.5pt;line-height:var(--work-lh,1.74);text-align:justify;word-break:break-word}
 
 /* 内容为空时保留分区标题，不出现多余空白 */
 .edu-section:empty,.skills-section:empty{display:none}
@@ -173,15 +196,14 @@ button{font:inherit;color:inherit}
     0 4px 14px rgba(24,58,94,.06);
 }
 .resume-page > .resume-page-paper{
-  width:100%;min-height:0;padding:12.7mm;
+  width:100%;min-height:0;padding:8mm 12.7mm 2.5mm;
 }
 .resume-page-num{
-  position:absolute;left:50%;bottom:13px;transform:translateX(-50%);
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);
   font:600 10px/1 var(--rs-ui);letter-spacing:.18em;color:#aab8c8;
   pointer-events:none;user-select:none;
 }
 .resume-page-paper > :first-child{margin-top:0 !important}
-.resume-page-paper > .works-head{margin-top:1.8mm}
 .work-continuation .work-media{padding-top:0}
 .skills-continuation .skills-side{padding-top:0}
 
@@ -226,7 +248,7 @@ button{font:inherit;color:inherit}
   .resume-page:last-child{break-after:auto;page-break-after:auto}
   .resume-page > .resume-page-paper{
     width:100% !important;height:297mm !important;min-height:0 !important;
-    padding:12.7mm !important;border-radius:0 !important;box-shadow:none !important;
+    padding:8mm 12.7mm 2.5mm !important;border-radius:0 !important;box-shadow:none !important;
     background:#fff !important;overflow:hidden !important;
   }
 }
