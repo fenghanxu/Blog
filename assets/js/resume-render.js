@@ -99,8 +99,8 @@
           intent +
         '</div>' +
         '<div class="resume-facts">' +
-          '<span class="grid-line grid-v" style="left:32%" aria-hidden="true"></span>' +
-          '<span class="grid-line grid-v" style="left:75.5%" aria-hidden="true"></span>' +
+          '<span class="grid-line grid-v" style="left:35.84mm" aria-hidden="true"></span>' +
+          '<span class="grid-line grid-v" style="left:84.56mm" aria-hidden="true"></span>' +
           '<span class="grid-line grid-h" style="top:33.333%" aria-hidden="true"></span>' +
           '<span class="grid-line grid-h" style="top:66.667%" aria-hidden="true"></span>' +
           facts.map((item, index) => (

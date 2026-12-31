@@ -127,14 +127,17 @@ button{font:inherit;color:inherit}
 .intent-value{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700}
 /* 联系信息区：外框为圆角虚线框，内部 3 列×3 行虚线网格（信息占左上 2×2 格，右列与底行留白） */
 .resume-facts{
-  position:absolute;left:72.6mm;top:-3.15mm;right:0;height:44.4mm;
-  display:grid;grid-template-columns:32% 43.5% 24.5%;grid-template-rows:repeat(3,1fr);
+  /* right:-4.5mm 使虚线框右边缘与下方蓝色横线（.resume-header::after 的 right:-4.5mm）终点对齐 */
+  position:absolute;left:72.6mm;top:-3.15mm;right:-4.5mm;height:44.4mm;
+  /* 前两列沿用原 32%/43.5% 于 112mm 时的绝对宽度（35.84mm / 48.72mm），只把最右侧放图片的一列加宽 4.5mm */
+  display:grid;grid-template-columns:35.84mm 48.72mm 1fr;grid-template-rows:repeat(3,1fr);
   align-items:center;
   border:0.8pt dashed var(--rs-grid-line);border-radius:2.2mm;
 }
 .grid-line{position:absolute;pointer-events:none}
 .grid-line.grid-v{top:0;bottom:0;border-left:0.8pt dashed var(--rs-grid-line)}
-.grid-line.grid-h{left:0;right:0;border-top:0.8pt dashed var(--rs-grid-line)}
+/* 横向虚线只画到右栏竖线（left:84.56mm）为止；最右一栏去掉两段横线，保留完整虚线框用于放图片 */
+.grid-line.grid-h{left:0;right:31.94mm;border-top:0.8pt dashed var(--rs-grid-line)}
 .fact{display:flex;align-items:center;gap:0.9mm;min-width:0;line-height:1.35;padding:0 2.3mm}
 .fact-icon{width:3.9mm;height:3.9mm;object-fit:contain;flex:none}
 .fact-text{min-width:0;font-size:10.5pt;color:var(--rs-body);white-space:normal;word-break:break-word}
@@ -162,7 +165,9 @@ button{font:inherit;color:inherit}
   text-align:right;padding-right:var(--rs-work-side-right);
 }
 .works-head .section-line-wrap{padding-left:8.2pt}
-.works-head{margin-bottom:2.2mm}
+/* 第 2 页起每家公司：“工作经验”标题行与下方“日期 菱形 公司名”标题行之间的间距固定为 13px，
+   把整行内容恰到好处地下移；第 6 页有两家公司，会通过略收紧该页正文行距保证仍为 7 页且不压页脚 */
+.works-head{margin-bottom:13px}
 .works-head .section-title-text{position:relative;display:inline-block}
 .works-head .work-title-icon{
   position:absolute;left:100%;top:50%;width:19.2pt;height:19.2pt;margin-left:var(--rs-work-title-gap);
@@ -219,7 +224,8 @@ button{font:inherit;color:inherit}
   border-left:0.8pt dashed var(--rs-grid-line);pointer-events:none;
 }
 .work-row{display:table;width:100%;table-layout:fixed}
-.work-title-row{position:relative}
+/* 公司名标题行（日期 ◆ 公司名）与下方“经历项目 / 正文”详情区之间固定留 13px */
+.work-title-row{position:relative;margin-bottom:13px}
 .work-title-row .work-date,.work-detail-row .work-media{display:table-cell;vertical-align:top;width:var(--rs-side-work);padding:0 1.9mm}
 .work-title-row .work-company,.work-detail-row .work-content{display:table-cell;vertical-align:top;padding:0 1.9mm}
 .work-date{font-size:12pt;font-weight:700;line-height:1.42;white-space:nowrap}
@@ -246,11 +252,14 @@ button{font:inherit;color:inherit}
 .work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto;position:relative;left:calc(var(--rs-shift-work) * -1)}
 .work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0;position:relative;left:calc(var(--rs-shift-work) * -1)}
 .work-content{padding-bottom:0 !important}
-.project-line{line-height:1.35;margin-bottom:0 !important}
+/* “经历项目”行与下方正文（工作描述/项目内容等）之间固定留 9px */
+.project-line{line-height:1.35;margin-bottom:9px !important}
 .project-item{display:inline-flex;align-items:center;gap:.7mm;margin-right:4.6mm;vertical-align:middle;max-width:100%}
 .project-name{font-size:10.5pt;line-height:1.4;word-break:break-word}
 .project-icon{width:20px;height:20px;object-fit:contain;flex:none;display:inline-block}
-.work-paragraph{font-size:10.5pt;line-height:var(--work-lh,1.74);text-align:justify;word-break:break-word}
+/* 默认行距 1.74 → 1.64：单家公司页会被下方“铺满一页”逻辑拉伸到上限 26.04px、外观不变；
+   仅第 6 页（两家公司同页、不拉伸）每行收紧约 1.4px，为 13px / 13px / 9px 三处间距腾出空间，保证仍是 7 页 */
+.work-paragraph{font-size:10.5pt;line-height:var(--work-lh,1.64);text-align:justify;word-break:break-word}
 
 /* 内容为空时保留分区标题，不出现多余空白 */
 .edu-section:empty,.skills-section:empty{display:none}
