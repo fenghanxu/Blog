@@ -440,13 +440,16 @@
         company: text(source.company),
         logo: image(source.logo),
         photo: image(source.photo),
+        /* 左侧栏共 4 张图：主图标 logo + 配图 photo / photo2 / photo3，按顺序竖向排列 */
+        photo2: image(source.photo2),
+        photo3: image(source.photo3),
         projects: projects.map((project) => ({
           name: text(project && project.name),
           icon: image(project && project.icon)
         })).filter((project) => project.name || project.icon),
         paragraphs: list(source.paragraphs)
       };
-    }).filter((item) => item.date || item.company || item.logo || item.photo || item.projects.length || item.paragraphs.length);
+    }).filter((item) => item.date || item.company || item.logo || item.photo || item.photo2 || item.photo3 || item.projects.length || item.paragraphs.length);
   }
 
   function normalizeResume(input) {

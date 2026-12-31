@@ -174,10 +174,13 @@
       '<p class="work-paragraph">' + decorateLine(line) + '</p>'
     )).join('');
 
-    const media = (
-      imgTag(work.logo, 'work-logo', (work.company || '') + ' 项目图标') +
-      imgTag(work.photo, 'work-photo', (work.company || '') + ' 项目图片')
-    );
+    /* 左侧栏 4 张图竖向依次排布：主图标 → 配图 1 → 配图 2 → 配图 3，缺图自动跳过 */
+    const media = [
+      imgTag(work.logo, 'work-logo', (work.company || '') + ' 项目图标'),
+      imgTag(work.photo, 'work-photo', (work.company || '') + ' 项目图片 1'),
+      imgTag(work.photo2, 'work-photo', (work.company || '') + ' 项目图片 2'),
+      imgTag(work.photo3, 'work-photo', (work.company || '') + ' 项目图片 3')
+    ].join('');
 
     return (
       '<article class="work" data-work-index="' + index + '">' +

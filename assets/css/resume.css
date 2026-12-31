@@ -278,7 +278,10 @@ button{font:inherit;color:inherit}
 }
 .work-media{padding-top:1.2mm !important;text-align:center}
 .work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto;position:relative;left:calc((var(--rs-shift-work) + var(--rs-work-side-shift)) * -1)}
-.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0;position:relative;left:calc((var(--rs-shift-work) + var(--rs-work-side-shift)) * -1)}
+/* 左侧栏最多 4 张图（主图标 + 3 张配图）竖向依次排布；配图限高 50mm，
+   避免竖版长截图把左栏撑得过高导致分页异常（4 张图合计约 198mm，仍留出首页正文空间） */
+/* 左侧栏多张配图（logo / photo / photo2 / photo3）纵向堆叠时的上下间距：1.6mm(≈6.05px) → 13px → 18px → 25px → 100px → 50px */
+.work-photo{display:block;width:42mm;height:auto;max-height:50mm;object-fit:contain;margin:50px auto 0;position:relative;left:calc((var(--rs-shift-work) + var(--rs-work-side-shift)) * -1)}
 .work-content{padding-bottom:0 !important}
 /* “经历项目”行与下方正文（工作描述/项目内容等）之间固定留 9px */
 .project-line{line-height:1.35;margin-bottom:9px !important}

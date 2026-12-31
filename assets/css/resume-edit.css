@@ -208,7 +208,8 @@ body.resume-edit-page{
 .work-card-body{display:flex;flex-direction:column;gap:13px;padding:14px 14px 15px;background:#fff}
 .work-card-body[hidden]{display:none}
 
-.media-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+/* 左侧栏 4 张图（主图标 + 3 张配图）的编辑框：单列竖排，与简历里左栏图片的上下顺序一致 */
+.media-edit-grid{display:grid;grid-template-columns:1fr;gap:11px}
 .media-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .media-box{
   display:flex;align-items:center;gap:9px;min-width:0;padding:9px;

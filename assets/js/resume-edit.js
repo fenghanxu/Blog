@@ -321,7 +321,9 @@
             '</div>' +
             '<div class="media-edit-grid">' +
               mediaField('左侧主图标', '显示在时间下方', 'works.' + index + '.logo', work.logo, '暂无') +
-              mediaField('左侧配图', '可选，显示在主图标下方', 'works.' + index + '.photo', work.photo, '可选') +
+              mediaField('左侧配图 1', '可选，竖排显示在主图标下方', 'works.' + index + '.photo', work.photo, '可选') +
+              mediaField('左侧配图 2', '可选，竖排显示在配图 1 下方', 'works.' + index + '.photo2', work.photo2, '可选') +
+              mediaField('左侧配图 3', '可选，竖排显示在配图 2 下方', 'works.' + index + '.photo3', work.photo3, '可选') +
             '</div>' +
             '<div class="sub-block">' +
               '<div class="sub-head"><span>经历项目<em>名称后括号内容会自动标红</em></span>' +
@@ -557,7 +559,8 @@
 
   function maxSizeForPath(path) {
     if (path === 'basics.photo') return 800;
-    if (/photo$/.test(path)) return 1200;
+    /* 左侧栏的 3 张配图：works.N.photo / photo2 / photo3 */
+    if (/photo\d*$/.test(path)) return 1200;
     if (/projects\.\d+\.icon$/.test(path)) return 320;
     if (/logo$/.test(path)) return 640;
     return 480;
@@ -783,7 +786,7 @@
     }
 
     if (action === 'add-work') {
-      draft.works.push({ date: '', company: '新工作经历', logo: '', photo: '', projects: [], paragraphs: ['工作描述：'] });
+      draft.works.push({ date: '', company: '新工作经历', logo: '', photo: '', photo2: '', photo3: '', projects: [], paragraphs: ['工作描述：'] });
       const newIndex = draft.works.length - 1;
       openWorks.add(newIndex);
       renderWorks();
