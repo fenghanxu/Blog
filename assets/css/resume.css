@@ -14,9 +14,11 @@
   --rs-side-work:19.15%;
   --rs-side-small:12.66%;
   /* 侧栏（红框内）内容整体左移量：拉开与右侧正文/装饰线之间的间距
-     - 首页（教育背景/技术技能侧栏）：右留白 2pt → 4pt，左移 2pt
+     - 首页（教育背景/技术技能侧栏）：右留白 2pt → 4pt，左移 2pt；
+       二维码放大到 110px 后左栏内容宽 80.78px 放不下，进一步左移 9pt（合计 11pt≈14.67px），
+       让 110px 二维码完整落在竖虚线左侧，不遮挡右栏文字（见 .badge-img）
      - 第 2 页起（每家公司的工作经验侧栏）：间距 2pt → 6pt，左移 4pt */
-  --rs-shift-home:2pt;
+  --rs-shift-home:11pt;
   --rs-shift-work:4pt;
   /* 每家公司“工作经验”标题行（第 2 页起）
      - 标题文字与靶心图标间距：原 0.7mm≈2pt，现 5pt（靶心位置不动，文字左移）
@@ -181,19 +183,29 @@ button{font:inherit;color:inherit}
 .edu-head .section-title,.skills-head .section-title{position:relative;left:calc(var(--rs-shift-home) * -1)}
 .edu-row{display:table;width:100%;table-layout:fixed}
 .edu-row > div{display:table-cell;vertical-align:top;padding:0 1.9mm}
-.edu-date{width:var(--rs-side-small);text-align:center;font-size:9pt;line-height:1.9;position:relative;left:calc(var(--rs-shift-home) * -1)}
+/* 教育时间字号：9pt → 10.5pt（与右侧学校/专业正文一致）；行高 1.75 保持行高 24.5px 不变；
+   日期列去掉左右 1.9mm 内边距并禁止换行，10.5pt 文本宽约 81px 仍在 88.34px 栏宽内单行显示 */
+.edu-row > .edu-date{width:var(--rs-side-small);text-align:center;font-size:10.5pt;line-height:1.75;padding:0;white-space:nowrap;position:relative;left:calc(var(--rs-shift-home) * -1)}
 .edu-school{width:51.34%;word-break:break-word}
+/* 学校名称“顺”字墨迹左缘对齐上方蓝色横线左端（横线左端 ≈ 494.6px）：
+   学校列起点 459.48px + 左内边距 8.94mm(33.81px) = 493.29px 文本盒，扣除“顺”字左侧约 1.4px 字面留白后墨迹落在 494.6px */
+.edu-row > .edu-school{padding-left:8.94mm}
 .edu-major{width:35.99%;word-break:break-word}
 .edu-row + .edu-row{margin-top:.6mm}
 
 /* ---------- 技术技能 ---------- */
 .skills-head .section-title{width:var(--rs-side-small)}
 .skills-row{display:table;width:100%;table-layout:fixed}
-.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:0.4mm 1mm 0;position:relative;left:calc(var(--rs-shift-home) * -1)}
+/* 技术技能标题与下方二维码间距：标题行框底边到二维码图片顶边固定 20px（原 0.4mm） */
+.skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:20px 1mm 0;position:relative;left:calc(var(--rs-shift-home) * -1)}
 .skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm}
-.badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:3.2mm}
+/* 每一套“二维码 + 下方文字说明”为整体，套与套之间上下间距固定 20px（原 3.2mm） */
+.badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:20px}
 .badge:last-child{margin-bottom:0}
-.badge-img{width:19mm;height:19mm;object-fit:contain;display:block}
+/* 二维码显示尺寸：宽高固定 110px（按原图比例 contain，正方形显示框）
+   .resume-paper .badge-img 提高优先级，覆盖 .resume-paper img{max-width:100%}，否则宽度被左栏内容宽 80.78px 截断 */
+.badge-img{width:110px;height:110px;object-fit:contain;display:block}
+.resume-paper .badge-img{max-width:none}
 .badge-label{font-size:10.5pt;line-height:1.4;color:var(--rs-body);text-align:center;word-break:break-word}
 .skill-line{font-size:10.5pt;line-height:1.75;text-align:justify;word-break:break-word}
 
