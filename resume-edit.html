@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>编辑简历 · 字间</title>
 <link rel="stylesheet" href="assets/css/resume.css?v=20261231v">
-<link rel="stylesheet" href="assets/css/resume-edit.css?v=20261231a">
+<link rel="stylesheet" href="assets/css/resume-edit.css?v=20261231b">
 </head>
 <body class="resume-edit-page">
 
@@ -56,12 +56,12 @@
   <section class="edit-preview" id="previewPanel" aria-label="简历实时预览">
     <div class="preview-bar">
       <span class="preview-live"><i></i>实时预览</span>
-      <span class="preview-hint">A4 纸张 · 与展示页排版一致</span>
+      <span class="preview-hint" id="previewHint">A4 纸张 · 与展示页排版一致</span>
       <span class="preview-zoom" id="previewZoom">100%</span>
     </div>
     <div class="preview-viewport" id="previewViewport">
       <div class="preview-fit" id="previewFit">
-        <div class="resume-paper preview-paper" id="previewPaper"></div>
+        <div class="resume-pages preview-pages" id="previewPaper" aria-label="简历预览"></div>
       </div>
     </div>
   </section>
@@ -84,6 +84,7 @@
 
 <script src="assets/js/resume-data.js?v=20261231c"></script>
 <script src="assets/js/resume-render.js?v=20261231b"></script>
-<script src="assets/js/resume-edit.js?v=20261231a"></script>
+<script src="assets/js/resume-paginate.js?v=20261231a"></script>
+<script src="assets/js/resume-edit.js?v=20261231b"></script>
 </body>
 </html>

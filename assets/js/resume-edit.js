@@ -8,7 +8,8 @@
 
   const Store = window.ResumeStore;
   const Render = window.ResumeRender;
-  if (!Store || !Render) return;
+  const Paginate = window.ResumePaginate;
+  if (!Store || !Render || !Paginate) return;
 
   const $ = (selector, root) => (root || document).querySelector(selector);
   const panel = $('#editPanel');
@@ -19,6 +20,7 @@
   const previewPaper = $('#previewPaper');
   const previewFit = $('#previewFit');
   const viewport = $('#previewViewport');
+  const previewHint = $('#previewHint');
   const previewZoom = $('#previewZoom');
   const saveStatus = $('#saveStatus');
   const saveStatusText = $('#saveStatusText');
@@ -43,6 +45,8 @@
   let photoDropDepth = 0;
   let toastTimer = 0;
   let previewFrame = 0;
+  let previewBusy = false;
+  let previewPending = false;
   let confirmResolve = null;
 
   /* ---------- 基础工具 ---------- */
@@ -354,9 +358,47 @@
     panel.querySelectorAll('textarea').forEach(autoGrow);
   }
 
-  /* ---------- 预览、状态 ---------- */
+  /* ---------- 预览、状态（与展示页相同的 A4 分页卡片） ---------- */
+  function renderPreviewFallback() {
+    if (!previewPaper) return;
+    previewPaper.innerHTML =
+      '<section class="resume-page">' +
+        '<div class="resume-paper resume-page-paper">' + Render.buildHtml(draft) + '</div>' +
+      '</section>';
+  }
+
+  function updatePreviewMeta(total) {
+    if (previewHint) previewHint.textContent = 'A4 纸张 · 与展示页排版一致 · 共 ' + total + ' 页';
+    if (previewPaper) previewPaper.dataset.pages = String(total);
+  }
+
   function updatePreview() {
-    Render.render(previewPaper, draft);
+    previewPending = true;
+    if (previewBusy) return;
+    runPreview();
+  }
+
+  async function runPreview() {
+    if (!previewPaper) return;
+    previewBusy = true;
+    while (previewPending) {
+      previewPending = false;
+      const scrollTop = viewport ? viewport.scrollTop : 0;
+      const scrollLeft = viewport ? viewport.scrollLeft : 0;
+      try {
+        const total = await Paginate.render(previewPaper, draft);
+        updatePreviewMeta(total);
+      } catch (error) {
+        if (window.console && console.error) console.error('简历预览分页失败，已降级为单页：', error);
+        renderPreviewFallback();
+      }
+      if (viewport) {
+        viewport.scrollTop = scrollTop;
+        viewport.scrollLeft = scrollLeft;
+      }
+    }
+    previewBusy = false;
+    fitPreview();
   }
 
   function schedulePreview() {
