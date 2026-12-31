@@ -31,9 +31,14 @@
      = (靶心中心 + 半靶心宽 + 横线起点) / 2
      = ((侧栏宽 - 右内收 + 标题-靶心间距 + 9.6pt) + 9.6pt + (侧栏宽 + 8.2pt)) / 2 */
   --rs-work-vline-x:calc((var(--rs-side-work) * 2 - var(--rs-work-side-right) + var(--rs-work-title-gap) + 19.2pt + 8.2pt) / 2);
-  /* 第一页竖虚线：位于“教育背景”文字右缘(129.41px)与菱形左缘(142.17px)正中 = 135.79px，
-     相对 .edu-section/.skills-section 左边界(48px)为 87.79px = 23.23mm */
-  --rs-home-vline-x:23.23mm;
+  /* 第一页竖虚线：放在“教育背景”文字墨迹右缘与菱形左顶点的正中（用户要求）
+     - 文字墨迹右缘：相对 .edu-section 左边界 68.35px（“教育背景”固定不动）
+     - 菱形左顶点：未右移时 94.19px + 本次整体右移 --rs-home-shift
+     - 再减半个线宽 0.4pt≈0.533px，使虚线视觉中心正好落在中点
+     按当前 --rs-home-shift 6.4mm 计算：left ≈ 92.83px，中心 464.53px（中点 464.6px）；
+     以后若再调整 --rs-home-shift，虚线会自动跟随中点 */
+  --rs-home-shift:6.4mm;
+  --rs-home-vline-x:calc((68.35px + 94.19px + var(--rs-home-shift)) / 2 - 0.533px);
 }
 
 *{box-sizing:border-box}
@@ -169,7 +174,12 @@ button{font:inherit;color:inherit}
   display:block;flex:none;width:11.4pt;height:12.6pt;margin:0 10.6pt 0 0;
   background:var(--rs-brown);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
 }
-.edu-head .section-line-wrap,.skills-head .section-line-wrap{padding-left:4.4pt}
+/* 首页“教育背景/技术技能”标题行：菱形与蓝色横线起点随 --rs-home-shift 右移，
+   同时把右外边距收回同样的量，使横线右端终点保持不变（仍与顶部蓝色横线终点 1085.85px 对齐） */
+.edu-head .section-line-wrap,.skills-head .section-line-wrap{
+  padding-left:4.4pt;position:relative;left:var(--rs-home-shift);
+  margin-right:calc(-4.5mm + var(--rs-home-shift));
+}
 .works-head .section-title{
   width:var(--rs-side-work);white-space:nowrap;line-height:0.72;
   text-align:right;padding-right:var(--rs-work-side-right);
@@ -204,8 +214,10 @@ button{font:inherit;color:inherit}
 .edu-school{width:51.34%;word-break:break-word}
 /* 学校名称“顺”字墨迹左缘对齐上方蓝色横线左端（横线左端 ≈ 494.6px）：
    学校列起点 459.48px + 左内边距 8.94mm(33.81px) = 493.29px 文本盒，扣除“顺”字左侧约 1.4px 字面留白后墨迹落在 494.6px */
-.edu-row > .edu-school{padding-left:8.94mm}
-.edu-major{width:35.99%;word-break:break-word}
+/* 首页右侧内容（学校/专业/技能正文）随 --rs-home-shift 整体右移，与竖虚线、菱形保持相对位置；
+   行宽不变（仅相对偏移），换行与分页不受影响 */
+.edu-row > .edu-school{padding-left:8.94mm;position:relative;left:var(--rs-home-shift)}
+.edu-major{width:35.99%;word-break:break-word;position:relative;left:var(--rs-home-shift)}
 .edu-row + .edu-row{margin-top:.6mm}
 
 /* ---------- 技术技能 ---------- */
@@ -213,7 +225,7 @@ button{font:inherit;color:inherit}
 .skills-row{display:table;width:100%;table-layout:fixed}
 /* 技术技能标题与下方二维码间距：标题行框底边到二维码图片顶边固定 20px（原 0.4mm） */
 .skills-side{display:table-cell;vertical-align:top;width:var(--rs-side-small);padding:20px 1mm 0;position:relative;left:calc(var(--rs-shift-home) * -1)}
-.skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm}
+.skills-main{display:table-cell;vertical-align:top;padding:0 1.9mm;position:relative;left:var(--rs-home-shift)}
 /* 每一套“二维码 + 下方文字说明”为整体，套与套之间上下间距固定 20px（原 3.2mm） */
 .badge{display:flex;flex-direction:column;align-items:center;gap:1mm;width:100%;margin-bottom:20px}
 .badge:last-child{margin-bottom:0}
