@@ -25,12 +25,18 @@
      - 标题与日期共用同一右边界（侧栏右边界内收 10mm），二者右端对齐 */
   --rs-work-title-gap:5pt;
   --rs-work-side-right:10mm;
+  /* 每家公司红框内整块内容（标题+靶心、日期+菱形、公司 logo/照片）再整体左移量：
+     仅移动左侧栏内容，竖虚线（--rs-work-vline-x）与右侧蓝色横线起点保持不动。
+     目标：整块右缘（靶心图标右缘）到竖虚线的间距 = 33px（原 8.23px，需左移 24.77px ≈ 18.58pt） */
+  --rs-work-side-shift:18.58pt;
   /* 首页联系信息网格装饰线（虚线+圆角） */
   --rs-grid-line:rgba(119,106,56,.62);
-  /* 第2页起每家公司内容左侧的竖虚线：位于靶心图标右缘与蓝色横线起点正中
-     = (靶心中心 + 半靶心宽 + 横线起点) / 2
-     = ((侧栏宽 - 右内收 + 标题-靶心间距 + 9.6pt) + 9.6pt + (侧栏宽 + 8.2pt)) / 2 */
-  --rs-work-vline-x:calc((var(--rs-side-work) * 2 - var(--rs-work-side-right) + var(--rs-work-title-gap) + 19.2pt + 8.2pt) / 2);
+  /* 第2页起每家公司内容左侧的竖虚线：放在“菱形右缘”与“公司名称文字左缘”的正中（用户要求）
+     - 菱形中心 = 侧栏宽 - 右内收 - 整块左移量 + 标题-靶心间距 + 9.6pt
+       菱形右缘 = 中心 + 半宽 5.7pt = 侧栏宽 - 右内收 - 整块左移量 + 标题-靶心间距 + 15.3pt
+     - 公司名称文字左缘 = 侧栏宽 + 公司名单元格左内边距 1.9mm
+     - 取两者中点，再减半个虚线线宽（0.4pt）使虚线视觉中心正好落在中点 */
+  --rs-work-vline-x:calc(var(--rs-side-work) + (1.9mm + var(--rs-work-title-gap) + 15.3pt - var(--rs-work-side-right) - var(--rs-work-side-shift)) / 2 - 0.4pt);
   /* 第一页竖虚线：放在“教育背景”文字墨迹右缘与菱形左顶点的正中（用户要求）
      - 文字墨迹右缘：相对 .edu-section 左边界 68.35px（“教育背景”固定不动）
      - 菱形左顶点：未右移时 94.19px + 本次整体右移 --rs-home-shift
@@ -188,7 +194,7 @@ button{font:inherit;color:inherit}
 /* 第 2 页起每家公司：“工作经验”标题行与下方“日期 菱形 公司名”标题行之间的间距固定为 13px，
    把整行内容恰到好处地下移；第 6 页有两家公司，会通过略收紧该页正文行距保证仍为 7 页且不压页脚 */
 .works-head{margin-bottom:13px}
-.works-head .section-title-text{position:relative;display:inline-block}
+.works-head .section-title-text{position:relative;display:inline-block;left:calc(var(--rs-work-side-shift) * -1)}
 .works-head .work-title-icon{
   position:absolute;left:100%;top:50%;width:19.2pt;height:19.2pt;margin-left:var(--rs-work-title-gap);
   object-fit:contain;transform:translateY(-50%);pointer-events:none;
@@ -254,7 +260,7 @@ button{font:inherit;color:inherit}
 /* 日期与“工作经验”标题右端对齐：单元格内右对齐，再把单元格整体相对左移一个右内收量，
    使文字右边缘落在与标题相同的右边界（不依赖日期自身宽度，各行日期长短都齐）
    行高按 12pt 收敛回 1.42，行高合计与原来 10.5pt×1.62 一致，不影响分页 */
-.work-title-row .work-date{text-align:right;padding:0;position:relative;left:calc(var(--rs-work-side-right) * -1)}
+.work-title-row .work-date{text-align:right;padding:0;position:relative;left:calc((var(--rs-work-side-right) + var(--rs-work-side-shift)) * -1)}
 /* 每家公司标题行左侧的棕色菱形项目符号（Word 里的流程图: 决策形状） */
 .work-company{
   color:var(--rs-ink);font-family:"SimSun","Songti SC","STSong",serif;
@@ -266,13 +272,13 @@ button{font:inherit;color:inherit}
    以后微调这几项时靶心与菱形仍保持同轴 */
 .work-company::before{
   content:"";position:absolute;top:50%;width:11.4pt;height:12.6pt;
-  left:calc(var(--rs-side-work) - var(--rs-work-side-right) + var(--rs-work-title-gap) + 9.6pt);
+  left:calc(var(--rs-side-work) - var(--rs-work-side-right) - var(--rs-work-side-shift) + var(--rs-work-title-gap) + 9.6pt);
   transform:translate(-50%,-50%);background:var(--rs-brown);
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);pointer-events:none;
 }
 .work-media{padding-top:1.2mm !important;text-align:center}
-.work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto;position:relative;left:calc(var(--rs-shift-work) * -1)}
-.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0;position:relative;left:calc(var(--rs-shift-work) * -1)}
+.work-logo{display:block;width:41.5mm;height:41.5mm;object-fit:contain;margin:0 auto;position:relative;left:calc((var(--rs-shift-work) + var(--rs-work-side-shift)) * -1)}
+.work-photo{display:block;width:42mm;height:auto;object-fit:contain;margin:1.6mm auto 0;position:relative;left:calc((var(--rs-shift-work) + var(--rs-work-side-shift)) * -1)}
 .work-content{padding-bottom:0 !important}
 /* “经历项目”行与下方正文（工作描述/项目内容等）之间固定留 9px */
 .project-line{line-height:1.35;margin-bottom:9px !important}
