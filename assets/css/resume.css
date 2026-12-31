@@ -142,6 +142,16 @@ button{font:inherit;color:inherit}
 .fact-icon{width:3.9mm;height:3.9mm;object-fit:contain;flex:none}
 .fact-text{min-width:0;font-size:10.5pt;color:var(--rs-body);white-space:normal;word-break:break-word}
 .fact-text.is-strong{font-family:"SimSun","Songti SC","STSong",serif;font-size:12pt;font-weight:700;color:var(--rs-ink)}
+/* 顶部信息区最右列（第三列）：个人照片，跨 3 行填满右侧预留格，按格比例裁切 */
+.fact-photo{
+  grid-column:3;grid-row:1 / span 3;align-self:stretch;justify-self:stretch;
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:0;padding:1.2mm;overflow:hidden;
+}
+.resume-photo{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+  border-radius:1.4mm;background:#fff;
+}
 
 /* ---------- 通用分区标题 ---------- */
 .resume-section{margin-top:1.0mm}

@@ -40,6 +40,7 @@
   let baseline = clone(draft);
   let openWorks = new Set([0]);
   let pendingImagePath = '';
+  let photoDropDepth = 0;
   let toastTimer = 0;
   let previewFrame = 0;
   let confirmResolve = null;
@@ -145,7 +146,39 @@
   }
 
   /* ---------- 基本信息 ---------- */
+  function photoField() {
+    const safe = Render.safeImage(draft.basics.photo);
+    const uploadIcon =
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path d="M12 16V5"/><path d="m7.6 9.4 4.4-4.4 4.4 4.4"/>' +
+        '<path d="M5 15.5v2.2A1.3 1.3 0 0 0 6.3 19h11.4a1.3 1.3 0 0 0 1.3-1.3v-2.2"/>' +
+      '</svg>';
+    return (
+      '<div class="photo-edit">' +
+        '<span class="field-label">个人照片<em>显示在简历顶部信息栏最右侧，可点击上传或拖拽图片</em></span>' +
+        '<div class="photo-edit-row">' +
+          '<button class="photo-drop' + (safe ? ' has-image' : '') + '" type="button" data-action="pick-image" data-path="basics.photo" aria-label="' + (safe ? '更换个人照片' : '上传个人照片') + '" title="' + (safe ? '点击更换照片' : '点击上传照片') + '">' +
+            (safe
+              ? '<img class="photo-preview" src="' + esc(safe) + '" alt="个人照片预览">' +
+                '<span class="photo-drop-mask">点击更换</span>'
+              : '<span class="photo-drop-icon" aria-hidden="true">' + uploadIcon + '</span>' +
+                '<span class="photo-drop-hint">点击上传照片</span>' +
+                '<span class="photo-drop-sub">或直接拖拽</span>') +
+          '</button>' +
+          '<div class="photo-edit-side">' +
+            '<div class="photo-edit-actions">' +
+              '<button class="mini-btn" type="button" data-action="pick-image" data-path="basics.photo">' + (safe ? '更换照片' : '选择图片') + '</button>' +
+              (safe ? '<button class="mini-btn" type="button" data-action="clear-image" data-path="basics.photo">移除照片</button>' : '') +
+            '</div>' +
+            '<small class="photo-edit-note">支持 JPG / PNG / WebP，建议使用竖版证件照；照片会自动裁切为顶部右侧相框的比例。</small>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function renderBasic() {
+    photoDropDepth = 0;
     const b = draft.basics;
     basicSection.innerHTML =
       '<section class="form-card">' +
@@ -158,6 +191,7 @@
           fieldHtml('手机号', 'basics.phone', b.phone, '如：159 899 54385') +
           fieldHtml('邮箱', 'basics.email', b.email, '如：name@example.com') +
         '</div>' +
+        photoField() +
       '</section>';
   }
 
@@ -471,12 +505,49 @@
     }
   });
 
-  /* ---------- 图片选择与压缩 ---------- */
+  /* ---------- 图片选择、拖拽与压缩 ---------- */
   function pickImage(path) {
     pendingImagePath = path || '';
     if (!pendingImagePath) return;
     imagePicker.value = '';
     imagePicker.click();
+  }
+
+  function maxSizeForPath(path) {
+    if (path === 'basics.photo') return 800;
+    if (/photo$/.test(path)) return 1200;
+    if (/projects\.\d+\.icon$/.test(path)) return 320;
+    if (/logo$/.test(path)) return 640;
+    return 480;
+  }
+
+  function afterImageChange(path) {
+    if (path === 'basics.photo') renderBasic();
+    else if (path.indexOf('works.') === 0) renderWorks();
+    else renderSkills();
+    autoGrowAll();
+    updatePreview();
+    syncStatus();
+  }
+
+  async function applyImageFile(file, path) {
+    if (!path) return;
+    if (!file || !/^image\//.test(file.type || '')) {
+      showToast('请选择图片文件（JPG / PNG / WebP / GIF）', 'error');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('图片不能超过 10MB', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await resizeImageFile(file, maxSizeForPath(path));
+      setPath(draft, path, dataUrl);
+      afterImageChange(path);
+      showToast('图片已更新，保存后生效');
+    } catch (error) {
+      showToast('图片处理失败，请换一张图片重试', 'error');
+    }
   }
 
   function resizeImageFile(file, maxSize) {
@@ -517,36 +588,67 @@
     });
   }
 
-  imagePicker.addEventListener('change', async () => {
+  imagePicker.addEventListener('change', () => {
     const file = imagePicker.files && imagePicker.files[0];
     const path = pendingImagePath;
     pendingImagePath = '';
     if (!file || !path) return;
-    if (!/^image\//.test(file.type)) {
-      showToast('请选择图片文件', 'error');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      showToast('图片不能超过 10MB', 'error');
-      return;
-    }
-    let maxSize = 480;
-    if (/photo$/.test(path)) maxSize = 1200;
-    else if (/projects\.\d+\.icon$/.test(path)) maxSize = 320;
-    else if (/logo$/.test(path)) maxSize = 640;
+    applyImageFile(file, path);
+  });
 
-    try {
-      const dataUrl = await resizeImageFile(file, maxSize);
-      setPath(draft, path, dataUrl);
-      if (path.indexOf('works.') === 0) renderWorks();
-      else renderSkills();
-      autoGrowAll();
-      updatePreview();
-      syncStatus();
-      showToast('图片已更新，保存后生效');
-    } catch (error) {
-      showToast('图片处理失败，请换一张图片重试', 'error');
+  /* ---------- 个人照片拖拽上传 ---------- */
+  function hasDraggedFiles(event) {
+    const data = event.dataTransfer;
+    if (!data) return false;
+    if (data.files && data.files.length) return true;
+    const types = data.types;
+    if (!types) return false;
+    for (let i = 0; i < types.length; i++) {
+      if (types[i] === 'Files') return true;
     }
+    return false;
+  }
+
+  function photoDropZone(target) {
+    return target && target.closest ? target.closest('.photo-drop') : null;
+  }
+
+  function resetPhotoDrop() {
+    photoDropDepth = 0;
+    basicSection.querySelectorAll('.photo-drop.is-dragover').forEach((el) => el.classList.remove('is-dragover'));
+  }
+
+  basicSection.addEventListener('dragenter', (event) => {
+    const zone = photoDropZone(event.target);
+    if (!zone || !hasDraggedFiles(event)) return;
+    event.preventDefault();
+    photoDropDepth += 1;
+    zone.classList.add('is-dragover');
+  });
+
+  basicSection.addEventListener('dragover', (event) => {
+    const zone = photoDropZone(event.target);
+    if (!zone || !hasDraggedFiles(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    zone.classList.add('is-dragover');
+  });
+
+  basicSection.addEventListener('dragleave', (event) => {
+    const zone = photoDropZone(event.target);
+    if (!zone) return;
+    photoDropDepth = Math.max(0, photoDropDepth - 1);
+    if (photoDropDepth <= 0) resetPhotoDrop();
+  });
+
+  basicSection.addEventListener('drop', (event) => {
+    const zone = photoDropZone(event.target);
+    if (!zone) return;
+    event.preventDefault();
+    resetPhotoDrop();
+    const data = event.dataTransfer;
+    const file = data && data.files && data.files[0];
+    if (file) applyImageFile(file, zone.dataset.path || 'basics.photo');
   });
 
   /* ---------- 表单输入 ---------- */
@@ -739,7 +841,8 @@
       const path = button.dataset.path;
       if (!path) return;
       setPath(draft, path, '');
-      if (path.indexOf('works.') === 0) renderWorks();
+      if (path === 'basics.photo') renderBasic();
+      else if (path.indexOf('works.') === 0) renderWorks();
       else renderSkills();
       autoGrowAll();
       syncStatus();

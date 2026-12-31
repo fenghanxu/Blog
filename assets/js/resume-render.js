@@ -91,6 +91,7 @@
       { icon: 'assets/images/resume/icon-phone.png', text: basics.phone, strong: true },
       { icon: 'assets/images/resume/icon-email.png', text: basics.email, strong: true }
     ].filter((item) => item.text);
+    const photo = imgTag(basics.photo, 'resume-photo', name + ' 个人照片');
 
     return (
       '<header class="resume-header">' +
@@ -111,6 +112,7 @@
                 : '<span class="fact-text">' + escapeHtml(item.text) + '</span>') +
             '</div>'
           )).join('') +
+          (photo ? '<div class="fact-photo">' + photo + '</div>' : '') +
         '</div>' +
       '</header>'
     );

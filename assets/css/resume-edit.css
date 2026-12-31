@@ -138,6 +138,38 @@ body.resume-edit-page{
 .badge-edit-row input{flex:1;min-width:0;width:auto !important}
 .skills-divider{height:1px;background:#e8f0f8;margin:14px 0 13px}
 
+/* ---------- 个人照片上传 ---------- */
+.photo-edit{display:flex;flex-direction:column;gap:6px}
+.photo-edit-row{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.photo-drop{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  width:96px;height:132px;flex:none;padding:8px;overflow:hidden;cursor:pointer;
+  border:1.5px dashed #b9d7ef;border-radius:10px;background:#f7fbff;color:#5a84a7;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.photo-drop:hover,.photo-drop:focus-visible{
+  outline:none;border-color:#57b8f5;background:#f0f9ff;box-shadow:0 0 0 3px rgba(50,174,254,.12);
+}
+.photo-drop.is-dragover{border-color:#1e93e0;background:#e5f4ff;box-shadow:0 0 0 3px rgba(50,174,254,.2)}
+.photo-drop.has-image{padding:0;border-style:solid;border-color:#d5e3f0;background:#fff}
+.photo-drop.has-image.is-dragover{border-color:#1e93e0}
+.photo-preview{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.photo-drop-mask{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(20,44,70,.5);color:#fff;font-size:11.5px;font-weight:600;letter-spacing:.02em;
+  opacity:0;transition:opacity .15s;
+}
+.photo-drop.has-image:hover .photo-drop-mask,
+.photo-drop.has-image:focus-visible .photo-drop-mask,
+.photo-drop.has-image.is-dragover .photo-drop-mask{opacity:1}
+.photo-drop-icon{display:block;width:22px;height:22px;color:#78a9d0;flex:none}
+.photo-drop-icon svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.photo-drop-hint{font-size:11.5px;font-weight:600;color:#4d7ea3;line-height:1.4}
+.photo-drop-sub{font-size:10.5px;color:#93a9bd;line-height:1.35}
+.photo-edit-side{display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:2px}
+.photo-edit-actions{display:flex;flex-wrap:wrap;gap:6px}
+.photo-edit-note{color:#93a6ba;font-size:11px;line-height:1.65}
+
 /* ---------- 缩略图 ---------- */
 .thumb{
   display:grid;place-items:center;flex:none;overflow:hidden;

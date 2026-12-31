@@ -17,7 +17,8 @@
       "experience": "10年开发经验",
       "location": "广东佛山",
       "phone": "159 899 54385",
-      "email": "1162851277@qq.com"
+      "email": "1162851277@qq.com",
+      "photo": ""
     },
     "education": [
       {
@@ -403,7 +404,8 @@
       experience: text(source.experience),
       location: text(source.location),
       phone: text(source.phone),
-      email: text(source.email)
+      email: text(source.email),
+      photo: image(source.photo)
     };
   }
 
